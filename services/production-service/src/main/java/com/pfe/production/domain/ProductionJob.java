@@ -4,6 +4,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
 import java.util.List;
+import com.pfe.production.domain.production.ProductionStep;
 
 @Document(collection = "production_jobs")
 public class ProductionJob {

@@ -1,7 +1,7 @@
 package com.pfe.production.service;
 
 import com.pfe.production.domain.ProductionJob;
-import com.pfe.production.domain.ProductionStep;
+import com.pfe.production.domain.production.ProductionStep;
 import com.pfe.production.repository.ProductionJobRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;

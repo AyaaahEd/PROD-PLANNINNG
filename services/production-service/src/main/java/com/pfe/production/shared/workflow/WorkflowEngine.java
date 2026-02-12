@@ -1,8 +1,8 @@
-package com.pfe.production.service;
+package com.pfe.production.shared.workflow;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pfe.production.domain.ProductionStep;
+import com.pfe.production.domain.production.ProductionStep;
 import jakarta.annotation.PostConstruct;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;

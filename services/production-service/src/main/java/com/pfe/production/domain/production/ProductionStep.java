@@ -1,4 +1,4 @@
-package com.pfe.production.domain;
+package com.pfe.production.domain.production;
 
 public class ProductionStep {
     private String machineId;
