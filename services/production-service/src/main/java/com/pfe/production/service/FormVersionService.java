@@ -1,7 +1,7 @@
 package com.pfe.production.service;
 
-import com.pfe.production.domain.Form;
-import com.pfe.production.domain.FormVersion;
+import com.pfe.production.domain.form.Form;
+import com.pfe.production.domain.formversion.FormVersion;
 import com.pfe.production.repository.FormRepository;
 import com.pfe.production.repository.FormVersionRepository;
 import org.springframework.stereotype.Service;

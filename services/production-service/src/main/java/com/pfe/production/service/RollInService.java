@@ -1,7 +1,9 @@
 package com.pfe.production.service;
 
-import com.pfe.production.domain.RollIn;
-import com.pfe.production.domain.RollIn.RollInStatus; // Ensure correct import
+import com.pfe.production.domain.audit.AuditLogService;
+
+import com.pfe.production.domain.rollin.RollIn;
+import com.pfe.production.domain.rollin.RollIn.RollInStatus; // Ensure correct import
 import com.pfe.production.dto.CreateRollInRequest;
 import com.pfe.production.repository.RollInRepository;
 import org.springframework.stereotype.Service;

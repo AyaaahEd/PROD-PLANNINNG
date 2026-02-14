@@ -1,6 +1,8 @@
 package com.pfe.production.service;
 
-import com.pfe.production.domain.Machine;
+import com.pfe.production.domain.audit.AuditLogService;
+
+import com.pfe.production.domain.machine.Machine;
 import com.pfe.production.dto.CreateMachineRequest;
 import com.pfe.production.repository.MachineRepository;
 import org.springframework.stereotype.Service;

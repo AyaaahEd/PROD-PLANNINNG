@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.RollIn;
+import com.pfe.production.domain.rollin.RollIn;
 import com.pfe.production.dto.CreateRollInRequest;
 import com.pfe.production.dto.RollInResponse;
 import com.pfe.production.service.RollInService;

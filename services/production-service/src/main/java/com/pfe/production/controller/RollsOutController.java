@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.RollsOut;
+import com.pfe.production.domain.rollsout.RollsOut;
 import com.pfe.production.dto.CreateRollsOutRequest;
 import com.pfe.production.dto.RollsOutResponse;
 import com.pfe.production.service.RollsOutService;

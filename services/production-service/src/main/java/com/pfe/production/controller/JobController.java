@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.Job;
+import com.pfe.production.domain.job.Job;
 import com.pfe.production.dto.CreateJobRequest;
 import com.pfe.production.dto.JobResponse;
 import com.pfe.production.service.JobService;

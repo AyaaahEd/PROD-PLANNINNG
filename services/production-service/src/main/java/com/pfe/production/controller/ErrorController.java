@@ -1,7 +1,7 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.ErrorEntry;
-import com.pfe.production.service.ErrorService;
+import com.pfe.production.domain.error.ErrorEntry;
+import com.pfe.production.domain.error.ErrorService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,8 +31,7 @@ public class ErrorController {
 
     @PutMapping("/{id}/resolve")
     public ResponseEntity<ErrorEntry> resolveError(@PathVariable String id,
-            @RequestParam String resolution,
-            @RequestParam String resolvedBy) {
-        return ResponseEntity.ok(errorService.resolveError(id, resolution, resolvedBy));
+            @RequestBody @jakarta.validation.Valid com.pfe.production.dto.ResolveErrorRequest request) {
+        return ResponseEntity.ok(errorService.resolveError(id, request.resolution(), request.userId()));
     }
 }

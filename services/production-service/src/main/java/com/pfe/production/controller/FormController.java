@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.Form;
+import com.pfe.production.domain.form.Form;
 import com.pfe.production.dto.CreateFormRequest;
 import com.pfe.production.dto.FormResponse;
 import com.pfe.production.service.FormService;

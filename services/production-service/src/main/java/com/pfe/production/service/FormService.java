@@ -1,7 +1,8 @@
 package com.pfe.production.service;
 
-import com.pfe.production.domain.Form;
+import com.pfe.production.domain.form.Form;
 import com.pfe.production.repository.FormRepository;
+import com.pfe.production.shared.sequence.SequenceGeneratorService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

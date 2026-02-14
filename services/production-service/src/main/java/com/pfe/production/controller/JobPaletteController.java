@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.JobPalette;
+import com.pfe.production.domain.palette.JobPalette;
 import com.pfe.production.dto.CreatePaletteRequest;
 import com.pfe.production.dto.PaletteResponse;
 import com.pfe.production.service.JobPaletteService;

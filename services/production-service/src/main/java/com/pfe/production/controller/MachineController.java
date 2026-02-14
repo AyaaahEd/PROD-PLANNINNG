@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.Machine;
+import com.pfe.production.domain.machine.Machine;
 import com.pfe.production.dto.CreateMachineRequest;
 import com.pfe.production.dto.MachineResponse;
 import com.pfe.production.service.MachineService;

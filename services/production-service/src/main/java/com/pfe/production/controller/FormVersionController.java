@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.FormVersion;
+import com.pfe.production.domain.formversion.FormVersion;
 import com.pfe.production.dto.CreateFormVersionRequest;
 import com.pfe.production.dto.FormVersionResponse;
 import com.pfe.production.service.FormVersionService;

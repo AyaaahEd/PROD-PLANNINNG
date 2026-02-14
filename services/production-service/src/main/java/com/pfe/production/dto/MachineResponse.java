@@ -1,6 +1,6 @@
 package com.pfe.production.dto;
 
-import com.pfe.production.domain.Machine;
+import com.pfe.production.domain.machine.Machine;
 import java.time.LocalDateTime;
 import java.util.List;
 

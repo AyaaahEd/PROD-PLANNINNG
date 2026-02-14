@@ -1,8 +1,8 @@
 package com.pfe.production.exception;
 
-import com.pfe.production.domain.ErrorEntry;
+import com.pfe.production.domain.error.ErrorEntry;
 import com.pfe.production.dto.ErrorResponse;
-import com.pfe.production.service.ErrorService;
+import com.pfe.production.domain.error.ErrorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;

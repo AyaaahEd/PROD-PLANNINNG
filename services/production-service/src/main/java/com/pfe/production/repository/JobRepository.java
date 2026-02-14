@@ -1,6 +1,6 @@
 package com.pfe.production.repository;
 
-import com.pfe.production.domain.Job;
+import com.pfe.production.domain.job.Job;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 

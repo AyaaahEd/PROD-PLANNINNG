@@ -1,7 +1,9 @@
 package com.pfe.production.service;
 
-import com.pfe.production.domain.RollsOut;
-import com.pfe.production.domain.RollsOut.RollsOutState;
+import com.pfe.production.domain.audit.AuditLogService;
+
+import com.pfe.production.domain.rollsout.RollsOut;
+import com.pfe.production.domain.rollsout.RollsOut.RollsOutState;
 import com.pfe.production.dto.CreateRollsOutRequest;
 import com.pfe.production.repository.RollsOutRepository;
 import org.springframework.stereotype.Service;
@@ -65,8 +67,8 @@ public class RollsOutService {
 
         // Trigger Job Progression if FINISHED
         if (newState == RollsOutState.FINISHED) {
-            List<com.pfe.production.domain.Job> jobs = jobRepository.findByFormVersionId(roll.getFormVersionId());
-            for (com.pfe.production.domain.Job job : jobs) {
+            List<com.pfe.production.domain.job.Job> jobs = jobRepository.findByFormVersionId(roll.getFormVersionId());
+            for (com.pfe.production.domain.job.Job job : jobs) {
                 // Logic: If job is waiting for printing completion (which we assume is the
                 // first step or current step)
                 // We can force complete the "PRINTING" step if it exists and is IN_PROGRESS

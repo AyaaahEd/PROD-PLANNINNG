@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.ProductionJob;
+import com.pfe.production.domain.production.ProductionJob;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

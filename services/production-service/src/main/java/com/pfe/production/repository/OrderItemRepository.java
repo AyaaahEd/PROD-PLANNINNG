@@ -1,6 +1,6 @@
 package com.pfe.production.repository;
 
-import com.pfe.production.domain.OrderItem;
+import com.pfe.production.domain.orderitem.OrderItem;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 

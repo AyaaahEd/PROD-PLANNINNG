@@ -1,6 +1,6 @@
 package com.pfe.production.dto;
 
-import com.pfe.production.domain.RollsOut;
+import com.pfe.production.domain.rollsout.RollsOut;
 import java.time.LocalDateTime;
 
 public record RollsOutResponse(

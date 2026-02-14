@@ -1,6 +1,6 @@
 package com.pfe.production.service;
 
-import com.pfe.production.domain.Machine;
+import com.pfe.production.domain.machine.Machine;
 import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;

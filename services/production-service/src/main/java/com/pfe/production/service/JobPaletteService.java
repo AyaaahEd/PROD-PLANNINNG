@@ -1,8 +1,11 @@
 package com.pfe.production.service;
 
-import com.pfe.production.domain.FormVersion;
-import com.pfe.production.domain.Job;
-import com.pfe.production.domain.JobPalette;
+import com.pfe.production.domain.audit.AuditLogService;
+import com.pfe.production.shared.sequence.SequenceGeneratorService;
+
+import com.pfe.production.domain.formversion.FormVersion;
+import com.pfe.production.domain.job.Job;
+import com.pfe.production.domain.palette.JobPalette;
 import com.pfe.production.dto.CreatePaletteRequest;
 import com.pfe.production.repository.FormVersionRepository;
 import com.pfe.production.repository.JobPaletteRepository;

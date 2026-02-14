@@ -1,6 +1,6 @@
 package com.pfe.production.dto;
 
-import com.pfe.production.domain.Form;
+import com.pfe.production.domain.form.Form;
 import java.time.LocalDateTime;
 import java.util.List;
 

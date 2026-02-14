@@ -1,6 +1,6 @@
 package com.pfe.production.dto;
 
-import com.pfe.production.domain.RollIn;
+import com.pfe.production.domain.rollin.RollIn;
 import java.time.LocalDateTime;
 
 public record RollInResponse(

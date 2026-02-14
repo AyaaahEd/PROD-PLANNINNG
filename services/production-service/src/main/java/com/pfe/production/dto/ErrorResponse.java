@@ -1,6 +1,6 @@
 package com.pfe.production.dto;
 
-import com.pfe.production.domain.ErrorEntry;
+import com.pfe.production.domain.error.ErrorEntry;
 import java.time.LocalDateTime;
 
 public record ErrorResponse(

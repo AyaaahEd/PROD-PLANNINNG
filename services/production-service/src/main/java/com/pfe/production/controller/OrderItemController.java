@@ -1,6 +1,6 @@
 package com.pfe.production.controller;
 
-import com.pfe.production.domain.OrderItem;
+import com.pfe.production.domain.orderitem.OrderItem;
 import com.pfe.production.dto.CreateOrderItemRequest;
 import com.pfe.production.dto.OrderItemResponse;
 import com.pfe.production.service.OrderItemService;
