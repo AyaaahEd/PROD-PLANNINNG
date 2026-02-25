@@ -1,4 +1,5 @@
 package com.pfe.production.domain.job;
+
 import com.pfe.production.shared.sequence.SequenceGeneratorService;
 import com.pfe.production.domain.audit.AuditLogService;
 
@@ -6,6 +7,7 @@ import com.pfe.production.domain.form.Form;
 import com.pfe.production.domain.formversion.FormVersion;
 import com.pfe.production.domain.form.FormRepository;
 import com.pfe.production.domain.formversion.FormVersionRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,22 +28,20 @@ public class JobService {
     private final SequenceGeneratorService sequenceGeneratorService;
     private final AuditLogService auditLogService;
     private final EventGateway eventGateway;
-    private final JobValidator jobValidator;
 
     public JobService(JobRepository jobRepository, FormVersionRepository formVersionRepository,
             FormRepository formRepository, SequenceGeneratorService sequenceGeneratorService,
-            AuditLogService auditLogService, EventGateway eventGateway, JobValidator jobValidator) {
+            AuditLogService auditLogService, EventGateway eventGateway) {
         this.jobRepository = jobRepository;
         this.formVersionRepository = formVersionRepository;
         this.formRepository = formRepository;
         this.sequenceGeneratorService = sequenceGeneratorService;
         this.auditLogService = auditLogService;
         this.eventGateway = eventGateway;
-        this.jobValidator = jobValidator;
     }
 
     @Transactional
-    public Job createJob(com.pfe.production.domain.job.CreateJobRequest request) {
+    public Job createJob(CreateJobRequest request) {
         // 1. Validate FormVersion
         FormVersion formVersion = formVersionRepository.findById(request.formVersionId())
                 .filter(fv -> !Boolean.TRUE.equals(fv.getDeleted()))
@@ -60,7 +60,7 @@ public class JobService {
             for (Form.Step formStep : form.getSteps()) {
                 Job.StepTracking tracking = new Job.StepTracking();
                 tracking.setStep(formStep.getName());
-                tracking.setState(Job.StepState.NOT_STARTED);
+                tracking.setState(Job.StepState.WAITING_FOR_MANUFACTURING);
 
                 // Assign Machine for PRINTING from FormVersion Planning
                 if ("PRINTING".equalsIgnoreCase(formStep.getName()) && formVersion.getPlanning() != null) {
@@ -79,7 +79,7 @@ public class JobService {
         job.setFormVersionId(request.formVersionId());
         job.setFormNumber(form.getFormNumber());
         job.setQuantity(request.quantity());
-        job.setState(Job.JobState.NOT_STARTED);
+        job.setState(Job.JobState.WAITING_FOR_MANUFACTURING);
         job.setReprint(request.reprint());
         job.setGroupedId(request.groupedId());
         job.setJobPaletteId(request.jobPaletteId());
@@ -155,7 +155,7 @@ public class JobService {
         }
 
         // Complete current step
-        currentStep.setState(Job.StepState.COMPLETED);
+        currentStep.setState(Job.StepState.DONE);
         currentStep.setEndDate(LocalDateTime.now());
         currentStep.setActualQuantity(actualQuantity);
         if (notes != null) {
@@ -165,9 +165,9 @@ public class JobService {
         auditLogService.log(id, "JOB", "COMPLETE_STEP", "Completed step: " + stepName, "system");
 
         // Check for job completion
-        boolean allCompleted = steps.stream().allMatch(s -> s.getState() == Job.StepState.COMPLETED);
+        boolean allCompleted = steps.stream().allMatch(s -> s.getState() == Job.StepState.DONE);
         if (allCompleted) {
-            job.setState(Job.JobState.COMPLETED);
+            job.setState(Job.JobState.DONE);
             auditLogService.log(id, "JOB", "COMPLETE_JOB", "Job fully completed", "system");
         }
 
@@ -187,7 +187,7 @@ public class JobService {
 
         // Find first NOT_STARTED step
         for (int i = 0; i < steps.size(); i++) {
-            if (steps.get(i).getState() == Job.StepState.NOT_STARTED) {
+            if (steps.get(i).getState() == Job.StepState.WAITING_FOR_MANUFACTURING) {
                 nextStep = steps.get(i);
                 nextIndex = i;
                 break;
@@ -202,7 +202,7 @@ public class JobService {
         // Verify previous step is COMPLETED (unless it's the first step)
         if (nextIndex > 0) {
             Job.StepTracking prevStep = steps.get(nextIndex - 1);
-            if (prevStep.getState() != Job.StepState.COMPLETED) {
+            if (prevStep.getState() != Job.StepState.DONE) {
                 throw new IllegalStateException("Previous step " + prevStep.getStep() + " is not completed yet.");
             }
         }
@@ -231,7 +231,7 @@ public class JobService {
             if (step.getStep().equalsIgnoreCase(stepName)) {
                 if (i > 0) {
                     Job.StepTracking prev = steps.get(i - 1);
-                    if (prev.getState() != Job.StepState.COMPLETED) {
+                    if (prev.getState() != Job.StepState.DONE) {
                         throw new IllegalStateException(
                                 "Previous step " + prev.getStep() + " must be completed first.");
                     }
@@ -244,6 +244,12 @@ public class JobService {
             }
         }
         throw new IllegalArgumentException("Step not found: " + stepName);
+    }
+
+    public List<Job> getAllJobs() {
+        return jobRepository.findAll().stream()
+                .filter(j -> !Boolean.TRUE.equals(j.getDeleted()))
+                .toList();
     }
 
     public List<Job> getJobsByFormVersion(String formVersionId) {

@@ -1,6 +1,4 @@
 package com.pfe.production.domain.formversion;
-import com.pfe.production.shared.exception.BusinessException;
-import com.pfe.production.domain.audit.AuditLogService;
 
 import com.pfe.production.domain.form.Form;
 import com.pfe.production.domain.form.FormRepository;
@@ -16,17 +14,14 @@ public class FormVersionService {
 
     private final FormVersionRepository formVersionRepository;
     private final FormRepository formRepository;
-    private final FormVersionValidator formVersionValidator;
 
-    public FormVersionService(FormVersionRepository formVersionRepository, FormRepository formRepository,
-            FormVersionValidator formVersionValidator) {
+    public FormVersionService(FormVersionRepository formVersionRepository, FormRepository formRepository) {
         this.formVersionRepository = formVersionRepository;
         this.formRepository = formRepository;
-        this.formVersionValidator = formVersionValidator;
     }
 
     @Transactional
-    public FormVersion createVersion(com.pfe.production.domain.formversion.CreateFormVersionRequest request) {
+    public FormVersion createVersion(CreateFormVersionRequest request) {
         // 1. Validate Form Exists
         Form form = formRepository.findById(request.formId())
                 .filter(f -> !Boolean.TRUE.equals(f.getDeleted()))
@@ -78,7 +73,7 @@ public class FormVersionService {
         version.setCreatedAt(LocalDateTime.now());
         version.setUpdatedAt(LocalDateTime.now());
         if (version.getState() == null) {
-            version.setState(FormVersion.FormVersionState.DRAFT);
+            version.setState(FormVersion.FormVersionState.WAITING_FOR_MANUFACTURING);
         }
         if (version.getDeleted() == null) {
             version.setDeleted(false);

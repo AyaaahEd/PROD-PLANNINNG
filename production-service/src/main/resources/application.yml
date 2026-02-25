@@ -14,3 +14,17 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
   instance:
     prefer-ip-address: true
+
+printcloud:
+  base-url: https://mercuryflooring-test.printcloud.be
+
+metaboard:
+  ftp:
+    host: ${METABOARD_FTP_HOST:ftp.metaboard.example.com}
+    port: ${METABOARD_FTP_PORT:21}
+    user: ${METABOARD_FTP_USER:admin}
+    password: ${METABOARD_FTP_PASSWORD:changeme}
+    remote-dir: ${METABOARD_FTP_REMOTE_DIR:/output}
+    processed-dir: ${METABOARD_FTP_PROCESSED_DIR:/processed}
+  sync:
+    enabled: ${METABOARD_SYNC_ENABLED:false}

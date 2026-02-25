@@ -15,22 +15,10 @@ spring:
           uri: lb://user-service
           predicates:
             - Path=/api/users/**
-        - id: product-service
-          uri: lb://product-service
-          predicates:
-            - Path=/api/products/**
-        - id: order-service
-          uri: lb://order-service
-          predicates:
-            - Path=/api/orders/**
         - id: production-service
           uri: lb://production-service
           predicates:
             - Path=/api/production/**
-        - id: invoice-service
-          uri: lb://invoice-service
-          predicates:
-            - Path=/api/invoices/**
       globalcors:
         cors-configurations:
           '[/**]':

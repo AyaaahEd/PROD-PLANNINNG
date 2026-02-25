@@ -42,10 +42,10 @@ public class JobPaletteController {
         }
     }
 
-    @PutMapping("/{id}/archive")
-    public ResponseEntity<PaletteResponse> archivePalette(@PathVariable String id) {
+    @PutMapping("/{id}/complete")
+    public ResponseEntity<PaletteResponse> completePalette(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(PaletteResponse.fromEntity(jobPaletteService.archivePalette(id)));
+            return ResponseEntity.ok(PaletteResponse.fromEntity(jobPaletteService.completePalette(id)));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().build();
         }

@@ -8,6 +8,7 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Document(collection = "production_rolls_out")
 public class RollsOut {
@@ -23,6 +24,10 @@ public class RollsOut {
 
     private RollsOutState state;
     private String pdfPath;
+    private String machineId;
+    private List<String> rollInIds;
+    private Integer quantityProduced;
+    private List<String> formVersionIds;
 
     private Boolean deleted = false;
 
@@ -115,6 +120,70 @@ public class RollsOut {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getMachineId() {
+        return machineId;
+    }
+
+    public void setMachineId(String machineId) {
+        this.machineId = machineId;
+    }
+
+    public List<String> getRollInIds() {
+        return rollInIds;
+    }
+
+    public void setRollInIds(List<String> rollInIds) {
+        this.rollInIds = rollInIds;
+    }
+
+    public Integer getQuantityProduced() {
+        return quantityProduced;
+    }
+
+    public void setQuantityProduced(Integer quantityProduced) {
+        this.quantityProduced = quantityProduced;
+    }
+
+    public List<String> getFormVersionIds() {
+        return formVersionIds;
+    }
+
+    public void setFormVersionIds(List<String> formVersionIds) {
+        this.formVersionIds = formVersionIds;
+    }
+
+    // ===== Domain Behavior Methods =====
+
+    /**
+     * Starts printing: PENDING → PRINTING.
+     */
+    public void start() {
+        if (this.state != RollsOutState.PENDING) {
+            throw new IllegalStateException("RollsOut can only be started from PENDING state. Current: " + state);
+        }
+        this.state = RollsOutState.PRINTING;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Finishes printing: PRINTING → FINISHED.
+     */
+    public void finish() {
+        if (this.state != RollsOutState.PRINTING) {
+            throw new IllegalStateException("RollsOut can only be finished from PRINTING state. Current: " + state);
+        }
+        this.state = RollsOutState.FINISHED;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Marks an error: any state → ERROR.
+     */
+    public void markError() {
+        this.state = RollsOutState.ERROR;
+        this.updatedAt = LocalDateTime.now();
     }
 
     public enum RollsOutState {

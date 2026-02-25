@@ -1,5 +1,5 @@
 package com.pfe.production.domain.palette;
-import com.pfe.production.shared.exception.BusinessException;
+
 import com.pfe.production.shared.sequence.SequenceGeneratorService;
 import com.pfe.production.domain.audit.AuditLogService;
 
@@ -23,17 +23,15 @@ public class JobPaletteService {
     private final FormVersionRepository formVersionRepository;
     private final SequenceGeneratorService sequenceGeneratorService;
     private final AuditLogService auditLogService;
-    private final PaletteValidator paletteValidator;
 
     public JobPaletteService(JobPaletteRepository jobPaletteRepository, JobRepository jobRepository,
             FormVersionRepository formVersionRepository, SequenceGeneratorService sequenceGeneratorService,
-            AuditLogService auditLogService, PaletteValidator paletteValidator) {
+            AuditLogService auditLogService) {
         this.jobPaletteRepository = jobPaletteRepository;
         this.jobRepository = jobRepository;
         this.formVersionRepository = formVersionRepository;
         this.sequenceGeneratorService = sequenceGeneratorService;
         this.auditLogService = auditLogService;
-        this.paletteValidator = paletteValidator;
     }
 
     @Transactional
@@ -54,8 +52,10 @@ public class JobPaletteService {
                     .orElseThrow(() -> new IllegalArgumentException("Job not found: " + jobId));
 
             // Check State
-            if (job.getState() != Job.JobState.NOT_STARTED && job.getState() != Job.JobState.IN_PROGRESS) {
-                throw new IllegalStateException("Job " + job.getJobNumber() + " must be NOT_STARTED or IN_PROGRESS");
+            if (job.getState() != Job.JobState.WAITING_FOR_MANUFACTURING
+                    && job.getState() != Job.JobState.IN_PROGRESS) {
+                throw new IllegalStateException(
+                        "Job " + job.getJobNumber() + " must be WAITING_FOR_MANUFACTURING or IN_PROGRESS");
             }
 
             // Check if already in a palette
@@ -92,7 +92,7 @@ public class JobPaletteService {
         palette.setMachineId(request.machineId());
         palette.setMachineName(machineName);
         palette.setJobs(jobInfos);
-        palette.setState(JobPalette.PaletteState.CREATED);
+        palette.setState(JobPalette.PaletteState.WAITING_FOR_MANUFACTURING);
         palette.setCreatedAt(LocalDateTime.now());
         palette.setUpdatedAt(LocalDateTime.now());
         palette.setCreatedBy("system");
@@ -117,11 +117,11 @@ public class JobPaletteService {
                 .filter(p -> !Boolean.TRUE.equals(p.getDeleted()))
                 .orElseThrow(() -> new IllegalArgumentException("Palette not found: " + id));
 
-        if (palette.getState() != JobPalette.PaletteState.CREATED) {
-            throw new IllegalStateException("Palette must be in CREATED state to validate");
+        if (palette.getState() != JobPalette.PaletteState.WAITING_FOR_MANUFACTURING) {
+            throw new IllegalStateException("Palette must be in WAITING_FOR_MANUFACTURING state to validate");
         }
 
-        palette.setState(JobPalette.PaletteState.VALIDATED);
+        // Validation is now a no-op state-wise (stays WAITING_FOR_MANUFACTURING)
         palette.setUpdatedAt(LocalDateTime.now());
 
         JobPalette saved = jobPaletteRepository.save(palette);
@@ -148,14 +148,14 @@ public class JobPaletteService {
         // Update all jobs to IN_PROGRESS
         for (JobPalette.JobInfo jobInfo : palette.getJobs()) {
             Job job = jobRepository.findById(jobInfo.getJobId()).orElseThrow();
-            if (job.getState() == Job.JobState.NOT_STARTED) {
+            if (job.getState() == Job.JobState.WAITING_FOR_MANUFACTURING) {
                 job.setState(Job.JobState.IN_PROGRESS);
                 job.setUpdatedAt(LocalDateTime.now());
 
                 // Also start the first step if not started
                 if (job.getStepTracking() != null && !job.getStepTracking().isEmpty()) {
                     Job.StepTracking firstStep = job.getStepTracking().get(0);
-                    if (firstStep.getState() == Job.StepState.NOT_STARTED) {
+                    if (firstStep.getState() == Job.StepState.WAITING_FOR_MANUFACTURING) {
                         firstStep.setState(Job.StepState.IN_PROGRESS);
                         firstStep.setStartDate(LocalDateTime.now());
                         auditLogService.log(job.getId(), "JOB", "START_STEP",
@@ -173,20 +173,20 @@ public class JobPaletteService {
     }
 
     @Transactional
-    public JobPalette archivePalette(String id) {
+    public JobPalette completePalette(String id) {
         JobPalette palette = jobPaletteRepository.findById(id)
                 .filter(p -> !Boolean.TRUE.equals(p.getDeleted()))
                 .orElseThrow(() -> new IllegalArgumentException("Palette not found: " + id));
 
-        if (palette.getState() != JobPalette.PaletteState.PRINTED) {
-            throw new IllegalStateException("Palette must be PRINTED to archive");
+        if (palette.getState() != JobPalette.PaletteState.IN_PROGRESS) {
+            throw new IllegalStateException("Palette must be IN_PROGRESS to complete");
         }
 
-        palette.setState(JobPalette.PaletteState.ARCHIVED);
+        palette.setState(JobPalette.PaletteState.DONE);
         palette.setUpdatedAt(LocalDateTime.now());
 
         JobPalette saved = jobPaletteRepository.save(palette);
-        auditLogService.log(saved.getId(), "PALETTE", "ARCHIVE_PALETTE", "Palette archived", "system");
+        auditLogService.log(saved.getId(), "PALETTE", "COMPLETE_PALETTE", "Palette completed", "system");
         return saved;
     }
 

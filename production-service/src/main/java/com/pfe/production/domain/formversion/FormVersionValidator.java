@@ -28,18 +28,16 @@ public class FormVersionValidator {
 
     /**
      * Validates a state transition is allowed.
-     * Valid transitions: DRAFT → VALIDATED → IN_PRODUCTION → COMPLETED
-     * Any state → CANCELLED (except COMPLETED)
+     * WAITING_FOR_MANUFACTURING → IN_PROGRESS → DONE
      */
     public void validateStateTransition(FormVersionState from, FormVersionState to) {
         if (from == to)
             return;
 
         boolean valid = switch (from) {
-            case DRAFT -> to == FormVersionState.VALIDATED || to == FormVersionState.CANCELLED;
-            case VALIDATED -> to == FormVersionState.IN_PRODUCTION || to == FormVersionState.CANCELLED;
-            case IN_PRODUCTION -> to == FormVersionState.COMPLETED || to == FormVersionState.CANCELLED;
-            case COMPLETED, CANCELLED -> false;
+            case WAITING_FOR_MANUFACTURING -> to == FormVersionState.IN_PROGRESS;
+            case IN_PROGRESS -> to == FormVersionState.DONE;
+            case DONE -> false;
         };
 
         if (!valid) {
@@ -49,22 +47,23 @@ public class FormVersionValidator {
     }
 
     /**
-     * Only DRAFT versions can be validated.
+     * Only WAITING_FOR_MANUFACTURING versions can start production.
      */
     public void validateCanValidate(FormVersion version) {
-        if (version.getState() != FormVersionState.DRAFT) {
+        if (version.getState() != FormVersionState.WAITING_FOR_MANUFACTURING) {
             throw new BusinessException(
-                    "Only DRAFT versions can be validated. Current state: " + version.getState());
+                    "Only WAITING_FOR_MANUFACTURING versions can be validated. Current state: " + version.getState());
         }
     }
 
     /**
-     * Only VALIDATED versions can move to IN_PRODUCTION.
+     * Only WAITING_FOR_MANUFACTURING versions can move to IN_PROGRESS.
      */
     public void validateCanStartProduction(FormVersion version) {
-        if (version.getState() != FormVersionState.VALIDATED) {
+        if (version.getState() != FormVersionState.WAITING_FOR_MANUFACTURING) {
             throw new BusinessException(
-                    "Only VALIDATED versions can start production. Current state: " + version.getState());
+                    "Only WAITING_FOR_MANUFACTURING versions can start production. Current state: "
+                            + version.getState());
         }
     }
 

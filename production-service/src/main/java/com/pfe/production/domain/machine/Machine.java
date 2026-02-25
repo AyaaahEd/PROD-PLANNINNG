@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Document(collection = "production_machines")
@@ -23,6 +24,7 @@ public class Machine {
     private MachineStatus status;
     private String location;
     private MachineProcessing processing; // Printing, Cutting, Coating, Sewing
+    private MachineType machineType;
     private Setup setup;
     private List<Speed> speeds;
     private WorkTimes workTimes;
@@ -78,6 +80,14 @@ public class Machine {
 
     public void setProcessing(MachineProcessing processing) {
         this.processing = processing;
+    }
+
+    public MachineType getMachineType() {
+        return machineType;
+    }
+
+    public void setMachineType(MachineType machineType) {
+        this.machineType = machineType;
     }
 
     public Setup getSetup() {
@@ -394,5 +404,119 @@ public class Machine {
         COATING,
         SEWING,
         PACKAGING
+    }
+
+    /**
+     * Machine type as defined in Section 5.6 of the guide.
+     */
+    public enum MachineType {
+        PRINT,
+        ROLLS_COATING,
+        CUTTING,
+        SEWING,
+        COATING_INLINE
+    }
+
+    // ===== Calculation Methods (Section 14) =====
+
+    /**
+     * Calculates how many minutes this machine needs for a given
+     * quality/width/quantity.
+     * Formula: (width * quantity) / speed
+     */
+    public double timeCapacity(String qualityCode, double width, int quantity) {
+        Speed speed = getSpeedForQuality(qualityCode);
+        if (speed.getSpeed() == null || speed.getSpeed() <= 0) {
+            throw new IllegalStateException("Speed not configured for quality: " + qualityCode);
+        }
+        double totalMeters = width * quantity;
+        double minutes = (totalMeters / speed.getSpeed()) * 60; // speed is m/h → convert to minutes
+        // Apply setup time
+        if (setup != null && setup.getSetupTime() != null) {
+            minutes += setup.getSetupTime();
+        }
+        return Math.max(1, minutes); // minimum 1 minute
+    }
+
+    /**
+     * Calculates end date from a start date + duration in minutes,
+     * respecting this machine's working hours schedule.
+     */
+    public LocalDateTime calculateEndDate(LocalDateTime start, double durationMinutes) {
+        if (workTimes == null || workTimes.getRegular() == null || workTimes.getRegular().isEmpty()) {
+            // No schedule defined → assume 24/7
+            return start.plusMinutes((long) Math.ceil(durationMinutes));
+        }
+
+        LocalDateTime cursor = start;
+        double remaining = durationMinutes;
+
+        while (remaining > 0) {
+            String dayName = cursor.getDayOfWeek().name();
+            RegularWorkTime daySchedule = workTimes.getRegular().stream()
+                    .filter(r -> r.getDayOfWeek().equalsIgnoreCase(dayName))
+                    .findFirst()
+                    .orElse(null);
+
+            if (daySchedule == null) {
+                // Not a working day → skip to next day
+                cursor = cursor.plusDays(1).with(LocalTime.MIN);
+                continue;
+            }
+
+            LocalTime workStart = daySchedule.getStartTime();
+            LocalTime workEnd = daySchedule.getEndTime();
+            LocalTime currentTime = cursor.toLocalTime();
+
+            if (currentTime.isBefore(workStart)) {
+                cursor = cursor.with(workStart);
+                currentTime = workStart;
+            }
+
+            if (currentTime.isAfter(workEnd) || currentTime.equals(workEnd)) {
+                cursor = cursor.plusDays(1).with(LocalTime.MIN);
+                continue;
+            }
+
+            long availableMinutes = ChronoUnit.MINUTES.between(currentTime, workEnd);
+            if (remaining <= availableMinutes) {
+                cursor = cursor.plusMinutes((long) Math.ceil(remaining));
+                remaining = 0;
+            } else {
+                remaining -= availableMinutes;
+                cursor = cursor.plusDays(1).with(LocalTime.MIN);
+            }
+        }
+
+        return cursor;
+    }
+
+    /**
+     * Finds the next free slot on this machine starting from the given date.
+     * Returns the start time of the first available slot of the given duration.
+     */
+    public LocalDateTime reserveDate(LocalDateTime from, double durationMinutes) {
+        LocalDateTime candidate = from;
+
+        if (reservations == null || reservations.isEmpty()) {
+            return candidate;
+        }
+
+        // Sort reservations by start date
+        List<Reservation> sorted = reservations.stream()
+                .sorted((a, b) -> a.getStartDate().compareTo(b.getStartDate()))
+                .toList();
+
+        for (Reservation r : sorted) {
+            LocalDateTime proposedEnd = calculateEndDate(candidate, durationMinutes);
+            if (proposedEnd.isBefore(r.getStartDate()) || proposedEnd.equals(r.getStartDate())) {
+                return candidate; // fits before this reservation
+            }
+            if (candidate.isBefore(r.getEndDate())) {
+                candidate = r.getEndDate(); // move past this reservation
+            }
+        }
+
+        return candidate;
     }
 }

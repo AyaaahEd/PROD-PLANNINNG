@@ -173,27 +173,33 @@ public class Job {
     // ===== Domain Behavior Methods =====
 
     /**
-     * Starts this job: transitions NOT_STARTED → IN_PROGRESS and starts the first
-     * step.
+     * Starts this job: transitions WAITING_FOR_MANUFACTURING → IN_PROGRESS and
+     * starts the first
+     * step. If no steps are defined, immediately transitions to DONE.
      * 
-     * @throws IllegalStateException if not in NOT_STARTED state
+     * @throws IllegalStateException if not in WAITING_FOR_MANUFACTURING state
      */
     public void start() {
-        if (this.state != JobState.NOT_STARTED) {
-            throw new IllegalStateException("Job can only be started if in NOT_STARTED state. Current: " + state);
+        if (this.state != JobState.WAITING_FOR_MANUFACTURING) {
+            throw new IllegalStateException(
+                    "Job can only be started if in WAITING_FOR_MANUFACTURING state. Current: " + state);
+        }
+        // If no steps → immediately DONE
+        if (stepTracking == null || stepTracking.isEmpty()) {
+            this.state = JobState.DONE;
+            this.updatedAt = LocalDateTime.now();
+            return;
         }
         this.state = JobState.IN_PROGRESS;
-        if (stepTracking != null && !stepTracking.isEmpty()) {
-            StepTracking first = stepTracking.get(0);
-            first.setState(StepState.IN_PROGRESS);
-            first.setStartDate(LocalDateTime.now());
-        }
+        StepTracking first = stepTracking.get(0);
+        first.setState(StepState.IN_PROGRESS);
+        first.setStartDate(LocalDateTime.now());
         this.updatedAt = LocalDateTime.now();
     }
 
     /**
      * Completes the currently active step and starts the next one if available.
-     * If all steps are complete, transitions the job to COMPLETED.
+     * If all steps are complete, transitions the job to DONE.
      */
     public void completeCurrentStep(Integer actualQuantity, String notes) {
         if (stepTracking == null || stepTracking.isEmpty()) {
@@ -205,7 +211,7 @@ public class Job {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No active step found to complete"));
 
-        activeStep.setState(StepState.COMPLETED);
+        activeStep.setState(StepState.DONE);
         activeStep.setEndDate(LocalDateTime.now());
         activeStep.setActualQuantity(actualQuantity);
         activeStep.setNotes(notes);
@@ -220,25 +226,25 @@ public class Job {
 
         // Check if all steps are complete
         if (isComplete()) {
-            this.state = JobState.COMPLETED;
+            this.state = JobState.DONE;
         }
 
         this.updatedAt = LocalDateTime.now();
     }
 
     /**
-     * Checks if all steps are COMPLETED.
+     * Checks if all steps are DONE.
      */
     public boolean isComplete() {
         return stepTracking != null && !stepTracking.isEmpty()
-                && stepTracking.stream().allMatch(st -> st.getState() == StepState.COMPLETED);
+                && stepTracking.stream().allMatch(st -> st.getState() == StepState.DONE);
     }
 
     /**
-     * Checks if this job can be cancelled (not already COMPLETED).
+     * Checks if this job can be cancelled (not already DONE).
      */
     public boolean canBeCancelled() {
-        return this.state != JobState.COMPLETED;
+        return this.state != JobState.DONE;
     }
 
     // Nested Classes and Enums
@@ -320,17 +326,14 @@ public class Job {
     }
 
     public enum JobState {
-        NOT_STARTED,
+        WAITING_FOR_MANUFACTURING,
         IN_PROGRESS,
-        COMPLETED,
-        FAILED,
-        CANCELLED
+        DONE
     }
 
     public enum StepState {
-        NOT_STARTED,
+        WAITING_FOR_MANUFACTURING,
         IN_PROGRESS,
-        COMPLETED,
-        FAILED
+        DONE
     }
 }

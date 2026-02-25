@@ -25,7 +25,7 @@ public record JobResponse(
         double percentage = 0.0;
         if (job.getStepTracking() != null && !job.getStepTracking().isEmpty()) {
             long completedCount = job.getStepTracking().stream()
-                    .filter(s -> s.getState() == Job.StepState.COMPLETED)
+                    .filter(s -> s.getState() == Job.StepState.DONE)
                     .count();
             percentage = (double) completedCount / job.getStepTracking().size() * 100.0;
         }

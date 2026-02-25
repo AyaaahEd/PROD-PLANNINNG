@@ -1,10 +1,9 @@
 package com.pfe.production.domain.orderitem;
-import com.pfe.production.shared.exception.BusinessException;
+
 import com.pfe.production.shared.workflow.WorkflowEngine;
-import com.pfe.production.shared.sequence.SequenceGeneratorService;
+import com.pfe.production.shared.workflow.WorkflowStep;
 import com.pfe.production.domain.audit.AuditLogService;
 
-import com.pfe.production.domain.production.ProductionStep;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +41,7 @@ public class OrderItemService {
         item.setConfigurationProperties(request.configurationProperties() != null ? request.configurationProperties()
                 : Collections.emptyList());
         item.setReprint(false);
-        item.setState(OrderItem.OrderItemState.PENDING);
+        item.setState(OrderItem.OrderItemState.WAITING_FOR_MANUFACTURING);
         item.setCreatedBy("system");
         item.setCreatedAt(LocalDateTime.now());
         item.setUpdatedAt(LocalDateTime.now());
@@ -62,7 +61,7 @@ public class OrderItemService {
             }
         }
 
-        List<ProductionStep> workflowSteps = workflowEngine.getWorkflowForOrder(quality, border);
+        List<WorkflowStep> workflowSteps = workflowEngine.getWorkflowForOrder(quality, border);
         List<OrderItem.Step> itemSteps = workflowSteps.stream().map(ws -> {
             OrderItem.Step s = new OrderItem.Step();
             s.setName(ws.getType()); // e.g., "PRINTING", "CUTTING"
@@ -122,7 +121,7 @@ public class OrderItemService {
         item.setFormIds(formIds);
 
         // Assume if forms are linked, we are in progress
-        if (item.getState() == OrderItem.OrderItemState.PENDING) {
+        if (item.getState() == OrderItem.OrderItemState.WAITING_FOR_MANUFACTURING) {
             item.setState(OrderItem.OrderItemState.IN_PROGRESS);
         }
 

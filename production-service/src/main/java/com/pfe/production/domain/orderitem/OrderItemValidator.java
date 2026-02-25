@@ -4,20 +4,16 @@ import com.pfe.production.domain.orderitem.OrderItem.OrderItemState;
 import com.pfe.production.shared.exception.BusinessException;
 import org.springframework.stereotype.Component;
 
-/**
- * Domain validator for OrderItem aggregate.
- * Encapsulates business rules from Section 12.5 of the DDD spec.
- */
 @Component
 public class OrderItemValidator {
 
     /**
-     * Validates an order item can be closed (must be COMPLETED).
+     * Validates an order item can be closed (must be DONE).
      */
     public void validateCanClose(OrderItem item) {
-        if (item.getState() != OrderItemState.COMPLETED) {
+        if (item.getState() != OrderItemState.DONE) {
             throw new BusinessException(
-                    "Order item must be COMPLETED to close. Current state: " + item.getState());
+                    "Order item must be DONE to close. Current state: " + item.getState());
         }
         if (Boolean.TRUE.equals(item.getClosed())) {
             throw new BusinessException("Order item is already closed");
@@ -44,14 +40,13 @@ public class OrderItemValidator {
 
     /**
      * Validates a state transition is allowed.
-     * PENDING → IN_PROGRESS → COMPLETED → SHIPPED
+     * WAITING_FOR_MANUFACTURING → IN_PROGRESS → DONE
      */
     public void validateStateTransition(OrderItemState from, OrderItemState to) {
         boolean valid = switch (from) {
-            case PENDING -> to == OrderItemState.IN_PROGRESS;
-            case IN_PROGRESS -> to == OrderItemState.COMPLETED;
-            case COMPLETED -> to == OrderItemState.SHIPPED;
-            case SHIPPED -> false;
+            case WAITING_FOR_MANUFACTURING -> to == OrderItemState.IN_PROGRESS;
+            case IN_PROGRESS -> to == OrderItemState.DONE;
+            case DONE -> false; // Terminal state, closing uses the 'closed' flag
         };
 
         if (!valid) {

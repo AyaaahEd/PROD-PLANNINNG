@@ -2,7 +2,6 @@ package com.pfe.production.shared.workflow;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pfe.production.domain.production.ProductionStep;
 import jakarta.annotation.PostConstruct;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -30,7 +29,7 @@ public class WorkflowEngine {
         }
     }
 
-    public List<ProductionStep> getWorkflowForOrder(String quality, boolean hasBorder) {
+    public List<WorkflowStep> getWorkflowForOrder(String quality, boolean hasBorder) {
         if (workflowConfigs == null)
             return Collections.emptyList();
 
@@ -39,7 +38,7 @@ public class WorkflowEngine {
                 if (combination.getQuality().equals(quality) && combination.isBorder() == hasBorder) {
                     // Return a deep copy or new list of steps to ensure fresh state for each order
                     return config.getSteps().stream()
-                            .map(s -> new ProductionStep(s.getMachineId(), s.getMachineName(), s.getType(),
+                            .map(s -> new WorkflowStep(s.getMachineId(), s.getMachineName(), s.getType(),
                                     s.getPriority()))
                             .toList();
                 }
@@ -48,22 +47,21 @@ public class WorkflowEngine {
 
         // Default Fallback
         return List.of(
-                new ProductionStep("default-colaris", "Colaris", "form", 1),
-                new ProductionStep("default-coating", "Coating", "form", 2),
-                new ProductionStep("default-cutting", "Cutting", "form", 3));
+                new WorkflowStep("default-colaris", "Colaris", "form", 1),
+                new WorkflowStep("default-coating", "Coating", "form", 2),
+                new WorkflowStep("default-cutting", "Cutting", "form", 3));
     }
 
     // Helper classes for JSON mapping
-    // Helper classes for JSON mapping
     public static class WorkflowConfig {
-        private List<ProductionStep> steps;
+        private List<WorkflowStep> steps;
         private List<Combination> combinations;
 
-        public List<ProductionStep> getSteps() {
+        public List<WorkflowStep> getSteps() {
             return steps;
         }
 
-        public void setSteps(List<ProductionStep> steps) {
+        public void setSteps(List<WorkflowStep> steps) {
             this.steps = steps;
         }
 

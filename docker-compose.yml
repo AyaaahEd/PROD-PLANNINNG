@@ -28,7 +28,7 @@ services:
     ports:
       - "8888:8888"
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_PROFILES_ACTIVE=docker,native
     depends_on:
       discovery-service:
         condition: service_started
@@ -43,10 +43,10 @@ services:
     depends_on:
       - discovery-service
       - user-service
-      - product-service
-      - order-service
+      #      - product-service
+      #      - order-service
       - production-service
-      - invoice-service
+  #      - invoice-service
 
   user-service:
     build: ./user-service
@@ -59,27 +59,27 @@ services:
       - mongodb
       - discovery-service
 
-  product-service:
-    build: ./product-service
-    container_name: product-service
-    ports:
-      - "8082:8082"
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
-    depends_on:
-      - mongodb
-      - discovery-service
+  #  product-service:
+  #    build: ./product-service
+  #    container_name: product-service
+  #    ports:
+  #      - "8082:8082"
+  #    environment:
+  #      - SPRING_PROFILES_ACTIVE=docker
+  #    depends_on:
+  #      - mongodb
+  #      - discovery-service
 
-  order-service:
-    build: ./order-service
-    container_name: order-service
-    ports:
-      - "8083:8083"
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
-    depends_on:
-      - mongodb
-      - discovery-service
+  #  order-service:
+  #    build: ./order-service
+  #    container_name: order-service
+  #    ports:
+  #      - "8083:8083"
+  #    environment:
+  #      - SPRING_PROFILES_ACTIVE=docker
+  #    depends_on:
+  #      - mongodb
+  #      - discovery-service
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -102,16 +102,16 @@ services:
       - rabbitmq
       - discovery-service
 
-  invoice-service:
-    build: ./invoice-service
-    container_name: invoice-service
-    ports:
-      - "8085:8085"
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
-    depends_on:
-      - mongodb
-      - discovery-service
+#  invoice-service:
+#    build: ./invoice-service
+#    container_name: invoice-service
+#    ports:
+#      - "8085:8085"
+#    environment:
+#      - SPRING_PROFILES_ACTIVE=docker
+#    depends_on:
+#      - mongodb
+#      - discovery-service
 
 volumes:
   mongo_data:

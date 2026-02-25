@@ -19,15 +19,22 @@ public class OrderItem {
     @Indexed(unique = true)
     private String itemId; // Order Item Number
 
+    private String poNumber; // Purchase Order number (Metaboard component name, e.g. IPO_235827)
     private String orderNumber;
+    private Integer quantity; // How many pieces ordered
+    private Boolean exactQuantity; // If false, 6% tolerance: min_qty = ceil(qty × 0.94)
+    private Double errorTolerance; // Deviation percentage (from INTEX)
     private FileMeta thumbnail;
     private List<Step> steps;
     private List<String> formIds;
     private OrderItemState state;
     private Boolean reprint;
     private ReprintState reprintState;
+    private ReprintStatus reprintStatus; // Guide-specified enum state
     private LocalDateTime promiseAvailableDate;
     private List<ConfigurationProperty> configurationProperties;
+    private Customer customer; // Customer ID + name
+    private String designId; // Design identifier
     private Boolean closed = false;
     private Boolean deleted = false;
 
@@ -57,12 +64,44 @@ public class OrderItem {
         this.itemId = itemId;
     }
 
+    public String getPoNumber() {
+        return poNumber;
+    }
+
+    public void setPoNumber(String poNumber) {
+        this.poNumber = poNumber;
+    }
+
     public String getOrderNumber() {
         return orderNumber;
     }
 
     public void setOrderNumber(String orderNumber) {
         this.orderNumber = orderNumber;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
+    }
+
+    public Boolean getExactQuantity() {
+        return exactQuantity;
+    }
+
+    public void setExactQuantity(Boolean exactQuantity) {
+        this.exactQuantity = exactQuantity;
+    }
+
+    public Double getErrorTolerance() {
+        return errorTolerance;
+    }
+
+    public void setErrorTolerance(Double errorTolerance) {
+        this.errorTolerance = errorTolerance;
     }
 
     public FileMeta getThumbnail() {
@@ -113,6 +152,14 @@ public class OrderItem {
         this.reprintState = reprintState;
     }
 
+    public ReprintStatus getReprintStatus() {
+        return reprintStatus;
+    }
+
+    public void setReprintStatus(ReprintStatus reprintStatus) {
+        this.reprintStatus = reprintStatus;
+    }
+
     public LocalDateTime getPromiseAvailableDate() {
         return promiseAvailableDate;
     }
@@ -127,6 +174,22 @@ public class OrderItem {
 
     public void setConfigurationProperties(List<ConfigurationProperty> configurationProperties) {
         this.configurationProperties = configurationProperties;
+    }
+
+    public Customer getCustomer() {
+        return customer;
+    }
+
+    public void setCustomer(Customer customer) {
+        this.customer = customer;
+    }
+
+    public String getDesignId() {
+        return designId;
+    }
+
+    public void setDesignId(String designId) {
+        this.designId = designId;
     }
 
     public Boolean getClosed() {
@@ -172,16 +235,16 @@ public class OrderItem {
     // ===== Domain Behavior Methods =====
 
     /**
-     * Closes this order item (must be COMPLETED).
+     * Closes this order item (must be DONE).
      * 
-     * @throws IllegalStateException if not in COMPLETED state
+     * @throws IllegalStateException if not in DONE state
      */
     public void close() {
-        if (this.state != OrderItemState.COMPLETED) {
+        if (this.state != OrderItemState.DONE) {
             throw new IllegalStateException(
-                    "Order item must be COMPLETED to close. Current state: " + state);
+                    "Order item must be DONE to close. Current state: " + state);
         }
-        this.state = OrderItemState.SHIPPED;
+        this.closed = true;
         this.updatedAt = LocalDateTime.now();
     }
 
@@ -189,7 +252,7 @@ public class OrderItem {
      * Checks if this order item can be closed.
      */
     public boolean canBeClosed() {
-        return state == OrderItemState.COMPLETED;
+        return state == OrderItemState.DONE && !Boolean.TRUE.equals(closed);
     }
 
     /**
@@ -202,7 +265,20 @@ public class OrderItem {
         this.reprintState.setRequested(true);
         this.reprintState.setReason(reason);
         this.reprintState.setRequestedAt(LocalDateTime.now());
+        this.reprintStatus = ReprintStatus.NEW;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Calculates the minimum acceptable quantity when exactQuantity is false.
+     * Applies a 6% tolerance: min_qty = ceil(qty × 0.94)
+     */
+    public int calculateMinQuantity() {
+        if (quantity == null || quantity <= 0)
+            return 0;
+        if (Boolean.TRUE.equals(exactQuantity))
+            return quantity;
+        return (int) Math.ceil(quantity * 0.94);
     }
 
     // Nested Classes and Enums
@@ -345,11 +421,44 @@ public class OrderItem {
         }
     }
 
+    /**
+     * Customer information linked to this order item.
+     */
+    public static class Customer {
+        private String customerId;
+        private String customerName;
+
+        public String getCustomerId() {
+            return customerId;
+        }
+
+        public void setCustomerId(String customerId) {
+            this.customerId = customerId;
+        }
+
+        public String getCustomerName() {
+            return customerName;
+        }
+
+        public void setCustomerName(String customerName) {
+            this.customerName = customerName;
+        }
+    }
+
     public enum OrderItemState {
-        PENDING,
+        WAITING_FOR_MANUFACTURING,
         IN_PROGRESS,
-        COMPLETED,
-        SHIPPED
+        DONE
+    }
+
+    /**
+     * Reprint workflow state as defined in the guide.
+     */
+    public enum ReprintStatus {
+        NEW,
+        WAITING_FOR_METABOARD,
+        PROCESSED,
+        IGNORED
     }
 
     public enum StepState {

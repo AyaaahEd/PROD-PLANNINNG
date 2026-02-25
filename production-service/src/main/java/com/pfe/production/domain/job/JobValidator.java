@@ -15,12 +15,12 @@ import java.util.List;
 public class JobValidator {
 
     /**
-     * Validates a job can be started (must be in NOT_STARTED state).
+     * Validates a job can be started (must be in WAITING_FOR_MANUFACTURING state).
      */
     public void validateCanStart(Job job) {
-        if (job.getState() != JobState.NOT_STARTED) {
+        if (job.getState() != JobState.WAITING_FOR_MANUFACTURING) {
             throw new BusinessException(
-                    "Job can only be started if in NOT_STARTED state. Current state: " + job.getState());
+                    "Job can only be started if in WAITING_FOR_MANUFACTURING state. Current state: " + job.getState());
         }
     }
 
@@ -48,8 +48,8 @@ public class JobValidator {
                 foundStep = true;
                 break;
             }
-            // All previous steps must be COMPLETED
-            if (st.getState() != StepState.COMPLETED) {
+            // All previous steps must be DONE
+            if (st.getState() != StepState.DONE) {
                 throw new BusinessException(
                         "Step '" + stepName + "' cannot be started. Previous step '" +
                                 st.getStep() + "' is in state: " + st.getState());
@@ -62,10 +62,10 @@ public class JobValidator {
     }
 
     /**
-     * Completed jobs cannot be cancelled.
+     * Done jobs cannot be cancelled.
      */
     public void validateCanCancel(Job job) {
-        if (job.getState() == JobState.COMPLETED) {
+        if (job.getState() == JobState.DONE) {
             throw new BusinessException("Cannot cancel a completed job: " + job.getJobNumber());
         }
     }

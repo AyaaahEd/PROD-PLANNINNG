@@ -7,6 +7,9 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,6 +28,10 @@ public class JobPalette {
     private String machineName;
     private LocalDateTime printedAt;
     private String pdfPath;
+    private String barcode;
+    private Integer quantityToProduce;
+    private List<PaletteStepTracking> stepTracking;
+    private String parentId;
     private Boolean deleted = false;
 
     @CreatedBy
@@ -133,6 +140,38 @@ public class JobPalette {
         this.updatedAt = updatedAt;
     }
 
+    public String getBarcode() {
+        return barcode;
+    }
+
+    public void setBarcode(String barcode) {
+        this.barcode = barcode;
+    }
+
+    public Integer getQuantityToProduce() {
+        return quantityToProduce;
+    }
+
+    public void setQuantityToProduce(Integer quantityToProduce) {
+        this.quantityToProduce = quantityToProduce;
+    }
+
+    public List<PaletteStepTracking> getStepTracking() {
+        return stepTracking;
+    }
+
+    public void setStepTracking(List<PaletteStepTracking> stepTracking) {
+        this.stepTracking = stepTracking;
+    }
+
+    public String getParentId() {
+        return parentId;
+    }
+
+    public void setParentId(String parentId) {
+        this.parentId = parentId;
+    }
+
     // ===== Domain Behavior Methods =====
 
     public static final int MAX_JOBS = 10;
@@ -162,23 +201,88 @@ public class JobPalette {
     }
 
     /**
-     * Checks if this palette can be printed (must be VALIDATED).
+     * Checks if this palette can be started (must be WAITING_FOR_MANUFACTURING).
      */
     public boolean canBePrinted() {
-        return state == PaletteState.VALIDATED;
+        return state == PaletteState.WAITING_FOR_MANUFACTURING;
     }
 
     /**
-     * Prints this palette: transitions VALIDATED → PRINTED.
+     * Prints this palette: transitions WAITING_FOR_MANUFACTURING → IN_PROGRESS.
      */
     public void print(String pdfPath) {
-        if (state != PaletteState.VALIDATED) {
-            throw new IllegalStateException("Only VALIDATED palettes can be printed. Current: " + state);
+        if (state != PaletteState.WAITING_FOR_MANUFACTURING) {
+            throw new IllegalStateException(
+                    "Only WAITING_FOR_MANUFACTURING palettes can be printed. Current: " + state);
         }
-        this.state = PaletteState.PRINTED;
+        this.state = PaletteState.IN_PROGRESS;
         this.pdfPath = pdfPath;
         this.printedAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Starts a specific step on this palette.
+     */
+    public void startStep(String stepName) {
+        if (stepTracking == null)
+            return;
+        stepTracking.stream()
+                .filter(st -> st.getStepName().equalsIgnoreCase(stepName))
+                .findFirst()
+                .ifPresent(st -> {
+                    st.setStatus("IN_PROGRESS");
+                    st.setStartDate(LocalDateTime.now());
+                });
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Ends a specific step on this palette.
+     */
+    public void endStep(String stepName) {
+        if (stepTracking == null)
+            return;
+        stepTracking.stream()
+                .filter(st -> st.getStepName().equalsIgnoreCase(stepName))
+                .findFirst()
+                .ifPresent(st -> {
+                    st.setStatus("DONE");
+                    st.setEndDate(LocalDateTime.now());
+                });
+        // If all steps are done, transition palette to DONE
+        if (areAllStepsDone()) {
+            this.state = PaletteState.DONE;
+        }
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Checks if all steps are DONE.
+     */
+    public boolean areAllStepsDone() {
+        return stepTracking != null && !stepTracking.isEmpty()
+                && stepTracking.stream().allMatch(st -> "DONE".equals(st.getStatus()));
+    }
+
+    /**
+     * Generates the PDF file name using SHA-1 hash as specified in the guide.
+     * Formula: sha1(paletteNumber + "%PCM%") + ".pdf"
+     */
+    public String generatePdfFileName() {
+        if (paletteNumber == null)
+            return null;
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-1");
+            byte[] hash = digest.digest((paletteNumber + "%PCM%").getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString() + ".pdf";
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("SHA-1 not available", e);
+        }
     }
 
     // Nested Classes and Enums
@@ -231,10 +335,69 @@ public class JobPalette {
         }
     }
 
+    /**
+     * Tracks state per machine step on this palette.
+     */
+    public static class PaletteStepTracking {
+        private String stepName;
+        private String machineId;
+        private String machineName;
+        private String status; // WAITING_FOR_MANUFACTURING, IN_PROGRESS, DONE
+        private LocalDateTime startDate;
+        private LocalDateTime endDate;
+
+        public String getStepName() {
+            return stepName;
+        }
+
+        public void setStepName(String stepName) {
+            this.stepName = stepName;
+        }
+
+        public String getMachineId() {
+            return machineId;
+        }
+
+        public void setMachineId(String machineId) {
+            this.machineId = machineId;
+        }
+
+        public String getMachineName() {
+            return machineName;
+        }
+
+        public void setMachineName(String machineName) {
+            this.machineName = machineName;
+        }
+
+        public String getStatus() {
+            return status;
+        }
+
+        public void setStatus(String status) {
+            this.status = status;
+        }
+
+        public LocalDateTime getStartDate() {
+            return startDate;
+        }
+
+        public void setStartDate(LocalDateTime startDate) {
+            this.startDate = startDate;
+        }
+
+        public LocalDateTime getEndDate() {
+            return endDate;
+        }
+
+        public void setEndDate(LocalDateTime endDate) {
+            this.endDate = endDate;
+        }
+    }
+
     public enum PaletteState {
-        CREATED,
-        VALIDATED,
-        PRINTED,
-        ARCHIVED
+        WAITING_FOR_MANUFACTURING,
+        IN_PROGRESS,
+        DONE
     }
 }

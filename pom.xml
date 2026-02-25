@@ -11,9 +11,6 @@
     <modules>
         <module>api-gateway</module>
         <module>user-service</module>
-        <module>product-service</module>
-        <module>order-service</module>
         <module>production-service</module>
-        <module>invoice-service</module>
     </modules>
 </project>

@@ -16,6 +16,13 @@ public class FormVersion {
     private Integer versionNumber;
     private FormVersionState state;
     private Planning planning;
+    private List<StepTracking> stepTracking; // Per-machine expected start/end times
+    private Integer repetition; // How many repetitions planned
+    private Integer usedRepetitions; // How many actually produced
+    private LocalDateTime expectedFinishDate; // Calculated end date for all steps
+    private Boolean isTemporary; // Provisional planning flag
+    private Boolean fixed; // Locked/immovable flag
+    private String groupedId; // Links related form versions
     private List<String> rollsOutIds;
     private Boolean deleted = false;
     private String createdBy;
@@ -79,6 +86,62 @@ public class FormVersion {
         this.rollsOutIds = rollsOutIds;
     }
 
+    public List<StepTracking> getStepTracking() {
+        return stepTracking;
+    }
+
+    public void setStepTracking(List<StepTracking> stepTracking) {
+        this.stepTracking = stepTracking;
+    }
+
+    public Integer getRepetition() {
+        return repetition;
+    }
+
+    public void setRepetition(Integer repetition) {
+        this.repetition = repetition;
+    }
+
+    public Integer getUsedRepetitions() {
+        return usedRepetitions;
+    }
+
+    public void setUsedRepetitions(Integer usedRepetitions) {
+        this.usedRepetitions = usedRepetitions;
+    }
+
+    public LocalDateTime getExpectedFinishDate() {
+        return expectedFinishDate;
+    }
+
+    public void setExpectedFinishDate(LocalDateTime expectedFinishDate) {
+        this.expectedFinishDate = expectedFinishDate;
+    }
+
+    public Boolean getIsTemporary() {
+        return isTemporary;
+    }
+
+    public void setIsTemporary(Boolean isTemporary) {
+        this.isTemporary = isTemporary;
+    }
+
+    public Boolean getFixed() {
+        return fixed;
+    }
+
+    public void setFixed(Boolean fixed) {
+        this.fixed = fixed;
+    }
+
+    public String getGroupedId() {
+        return groupedId;
+    }
+
+    public void setGroupedId(String groupedId) {
+        this.groupedId = groupedId;
+    }
+
     public Boolean getDeleted() {
         return deleted;
     }
@@ -114,44 +177,44 @@ public class FormVersion {
     // ===== Domain Behavior Methods =====
 
     /**
-     * Validates this version (DRAFT → VALIDATED).
+     * Validates this version (WAITING_FOR_MANUFACTURING → IN_PROGRESS).
      * 
-     * @throws IllegalStateException if not in DRAFT state
+     * @throws IllegalStateException if not in WAITING_FOR_MANUFACTURING state
      */
     public void validate() {
-        if (this.state != FormVersionState.DRAFT) {
+        if (this.state != FormVersionState.WAITING_FOR_MANUFACTURING) {
             throw new IllegalStateException(
-                    "Only DRAFT versions can be validated. Current state: " + state);
+                    "Only WAITING_FOR_MANUFACTURING versions can be validated. Current state: " + state);
         }
-        this.state = FormVersionState.VALIDATED;
+        this.state = FormVersionState.IN_PROGRESS;
         this.updatedAt = LocalDateTime.now();
     }
 
     /**
-     * Starts production for this version (VALIDATED → IN_PRODUCTION).
+     * Starts production for this version (alias for validate).
      * 
-     * @throws IllegalStateException if not in VALIDATED state
+     * @throws IllegalStateException if not in WAITING_FOR_MANUFACTURING state
      */
     public void startProduction() {
-        if (this.state != FormVersionState.VALIDATED) {
+        if (this.state != FormVersionState.WAITING_FOR_MANUFACTURING) {
             throw new IllegalStateException(
-                    "Only VALIDATED versions can start production. Current state: " + state);
+                    "Only WAITING_FOR_MANUFACTURING versions can start production. Current state: " + state);
         }
-        this.state = FormVersionState.IN_PRODUCTION;
+        this.state = FormVersionState.IN_PROGRESS;
         this.updatedAt = LocalDateTime.now();
     }
 
     /**
-     * Completes this version (IN_PRODUCTION → COMPLETED).
+     * Completes this version (IN_PROGRESS → DONE).
      * 
-     * @throws IllegalStateException if not in IN_PRODUCTION state
+     * @throws IllegalStateException if not in IN_PROGRESS state
      */
     public void complete() {
-        if (this.state != FormVersionState.IN_PRODUCTION) {
+        if (this.state != FormVersionState.IN_PROGRESS) {
             throw new IllegalStateException(
-                    "Only IN_PRODUCTION versions can be completed. Current state: " + state);
+                    "Only IN_PROGRESS versions can be completed. Current state: " + state);
         }
-        this.state = FormVersionState.COMPLETED;
+        this.state = FormVersionState.DONE;
         this.updatedAt = LocalDateTime.now();
     }
 
@@ -163,6 +226,35 @@ public class FormVersion {
             return false;
         }
         return planning.getStartDate().isBefore(otherEnd) && planning.getEndDate().isAfter(otherStart);
+    }
+
+    /**
+     * Checks if this version can be deleted.
+     * Guide rule: Cannot be deleted if state ≠ WAITING_FOR_MANUFACTURING.
+     */
+    public boolean canBeDeleted() {
+        return this.state == FormVersionState.WAITING_FOR_MANUFACTURING;
+    }
+
+    /**
+     * Checks if printing is complete based on used repetitions.
+     * Guide rule: When usedRepetitions >= repetition → printing step auto-ended.
+     */
+    public boolean isPrintingComplete() {
+        if (repetition == null || usedRepetitions == null)
+            return false;
+        return usedRepetitions >= repetition;
+    }
+
+    /**
+     * Increments usedRepetitions (called when RollsOut is created).
+     */
+    public void incrementUsedRepetitions() {
+        if (this.usedRepetitions == null) {
+            this.usedRepetitions = 0;
+        }
+        this.usedRepetitions++;
+        this.updatedAt = LocalDateTime.now();
     }
 
     // Nested Classes
@@ -232,11 +324,69 @@ public class FormVersion {
         }
     }
 
+    /**
+     * Tracks expected start/end times for each machine step.
+     */
+    public static class StepTracking {
+        private String stepName;
+        private String machineId;
+        private String machineName;
+        private LocalDateTime expectedStart;
+        private LocalDateTime expectedEnd;
+        private String status;
+
+        public String getStepName() {
+            return stepName;
+        }
+
+        public void setStepName(String stepName) {
+            this.stepName = stepName;
+        }
+
+        public String getMachineId() {
+            return machineId;
+        }
+
+        public void setMachineId(String machineId) {
+            this.machineId = machineId;
+        }
+
+        public String getMachineName() {
+            return machineName;
+        }
+
+        public void setMachineName(String machineName) {
+            this.machineName = machineName;
+        }
+
+        public LocalDateTime getExpectedStart() {
+            return expectedStart;
+        }
+
+        public void setExpectedStart(LocalDateTime expectedStart) {
+            this.expectedStart = expectedStart;
+        }
+
+        public LocalDateTime getExpectedEnd() {
+            return expectedEnd;
+        }
+
+        public void setExpectedEnd(LocalDateTime expectedEnd) {
+            this.expectedEnd = expectedEnd;
+        }
+
+        public String getStatus() {
+            return status;
+        }
+
+        public void setStatus(String status) {
+            this.status = status;
+        }
+    }
+
     public enum FormVersionState {
-        DRAFT,
-        VALIDATED,
-        IN_PRODUCTION,
-        COMPLETED,
-        CANCELLED
+        WAITING_FOR_MANUFACTURING,
+        IN_PROGRESS,
+        DONE
     }
 }

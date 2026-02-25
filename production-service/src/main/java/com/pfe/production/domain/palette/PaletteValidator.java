@@ -59,35 +59,34 @@ public class PaletteValidator {
     }
 
     /**
-     * Only VALIDATED palettes can be printed.
+     * Only WAITING_FOR_MANUFACTURING palettes can be printed.
      */
     public void validateCanPrint(JobPalette palette) {
-        if (palette.getState() != PaletteState.VALIDATED) {
+        if (palette.getState() != PaletteState.WAITING_FOR_MANUFACTURING) {
             throw new BusinessException(
-                    "Only VALIDATED palettes can be printed. Current state: " + palette.getState());
+                    "Only WAITING_FOR_MANUFACTURING palettes can be printed. Current state: " + palette.getState());
         }
     }
 
     /**
-     * Only PRINTED palettes can be archived.
+     * Only IN_PROGRESS palettes can be marked DONE.
      */
     public void validateCanArchive(JobPalette palette) {
-        if (palette.getState() != PaletteState.PRINTED) {
+        if (palette.getState() != PaletteState.IN_PROGRESS) {
             throw new BusinessException(
-                    "Only PRINTED palettes can be archived. Current state: " + palette.getState());
+                    "Only IN_PROGRESS palettes can be completed. Current state: " + palette.getState());
         }
     }
 
     /**
      * Validates a state transition is allowed.
-     * CREATED → VALIDATED → PRINTED → ARCHIVED
+     * WAITING_FOR_MANUFACTURING → IN_PROGRESS → DONE
      */
     public void validateStateTransition(PaletteState from, PaletteState to) {
         boolean valid = switch (from) {
-            case CREATED -> to == PaletteState.VALIDATED;
-            case VALIDATED -> to == PaletteState.PRINTED;
-            case PRINTED -> to == PaletteState.ARCHIVED;
-            case ARCHIVED -> false;
+            case WAITING_FOR_MANUFACTURING -> to == PaletteState.IN_PROGRESS;
+            case IN_PROGRESS -> to == PaletteState.DONE;
+            case DONE -> false;
         };
 
         if (!valid) {

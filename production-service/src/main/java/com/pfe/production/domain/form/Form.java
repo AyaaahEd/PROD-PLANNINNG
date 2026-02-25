@@ -22,7 +22,9 @@ public class Form {
     private CapacityTime capacityTime;
     private List<Step> steps;
     private List<String> orderItemIds;
+    private List<FormOrderItem> formOrderItems; // Order items with X/Y positions on the sheet
     private List<ConfigurationProperty> configurationProperties;
+    private String rollsSize; // S/M/XL classification based on width
     private Boolean deleted = false;
     private String createdBy;
     private LocalDateTime createdAt;
@@ -110,12 +112,28 @@ public class Form {
         this.orderItemIds = orderItemIds;
     }
 
+    public List<FormOrderItem> getFormOrderItems() {
+        return formOrderItems;
+    }
+
+    public void setFormOrderItems(List<FormOrderItem> formOrderItems) {
+        this.formOrderItems = formOrderItems;
+    }
+
     public List<ConfigurationProperty> getConfigurationProperties() {
         return configurationProperties;
     }
 
     public void setConfigurationProperties(List<ConfigurationProperty> configurationProperties) {
         this.configurationProperties = configurationProperties;
+    }
+
+    public String getRollsSize() {
+        return rollsSize;
+    }
+
+    public void setRollsSize(String rollsSize) {
+        this.rollsSize = rollsSize;
     }
 
     public Boolean getDeleted() {
@@ -180,6 +198,32 @@ public class Form {
      */
     public boolean canBeDeleted(java.util.Collection<?> activeJobs) {
         return !Boolean.TRUE.equals(deleted) && (activeJobs == null || activeJobs.isEmpty());
+    }
+
+    /**
+     * Calculates rollsSize classification based on form width.
+     * S < 2m, M < 3.5m, XL >= 3.5m
+     */
+    public String calculateRollsSize() {
+        if (size == null || size.getWidth() == null)
+            return "M";
+        double width = size.getWidth();
+        if (width < 200)
+            return "S";
+        if (width < 350)
+            return "M";
+        return "XL";
+    }
+
+    /**
+     * Enforces minimum capacity time of 1 minute (guide rule).
+     */
+    public void enforceMinCapacityTime() {
+        if (capacityTime != null) {
+            if (capacityTime.getPrintingTime() != null && capacityTime.getPrintingTime() < 1) {
+                capacityTime.setPrintingTime(1);
+            }
+        }
     }
 
     // Nested Classes
@@ -375,12 +419,71 @@ public class Form {
         }
     }
 
+    /**
+     * An order item placed on this form, with position information.
+     * Maps to the <PlacedObject> in the Metaboard XML.
+     */
+    public static class FormOrderItem {
+        private String orderItemId;
+        private String componentName;
+        private Double positionX;
+        private Double positionY;
+        private Double width;
+        private Double height;
+
+        public String getOrderItemId() {
+            return orderItemId;
+        }
+
+        public void setOrderItemId(String orderItemId) {
+            this.orderItemId = orderItemId;
+        }
+
+        public String getComponentName() {
+            return componentName;
+        }
+
+        public void setComponentName(String componentName) {
+            this.componentName = componentName;
+        }
+
+        public Double getPositionX() {
+            return positionX;
+        }
+
+        public void setPositionX(Double positionX) {
+            this.positionX = positionX;
+        }
+
+        public Double getPositionY() {
+            return positionY;
+        }
+
+        public void setPositionY(Double positionY) {
+            this.positionY = positionY;
+        }
+
+        public Double getWidth() {
+            return width;
+        }
+
+        public void setWidth(Double width) {
+            this.width = width;
+        }
+
+        public Double getHeight() {
+            return height;
+        }
+
+        public void setHeight(Double height) {
+            this.height = height;
+        }
+    }
+
     public enum FormState {
-        DRAFT,
-        PENDING,
+        WAITING_FOR_MANUFACTURING,
         IN_PROGRESS,
-        COMPLETED,
-        CANCELLED
+        DONE
     }
 
     public enum StepState {

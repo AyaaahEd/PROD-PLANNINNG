@@ -18,6 +18,14 @@ public class JobController {
         this.jobService = jobService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<JobResponse>> getAllJobs() {
+        List<JobResponse> jobs = jobService.getAllJobs().stream()
+                .map(JobResponse::fromEntity)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(jobs);
+    }
+
     @PostMapping
     public ResponseEntity<JobResponse> createJob(@Valid @RequestBody CreateJobRequest request) {
         Job job = jobService.createJob(request);

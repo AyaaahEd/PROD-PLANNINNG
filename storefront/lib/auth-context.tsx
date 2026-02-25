@@ -12,6 +12,8 @@ interface User {
 
 interface AuthContextType {
     user: User | null;
+    isAuthenticated: boolean;
+    isLoading: boolean;
     login: (userData: User) => void;
     logout: () => void;
 }
@@ -20,6 +22,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
     const router = useRouter();
 
     useEffect(() => {
@@ -28,12 +31,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (storedUser) {
             setUser(JSON.parse(storedUser));
         }
+        setIsLoading(false);
     }, []);
 
     const login = (userData: User) => {
         setUser(userData);
         localStorage.setItem("user", JSON.stringify(userData));
-        router.push("/");
+        router.push("/planning");
     };
 
     const logout = () => {
@@ -42,8 +46,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         router.push("/login");
     };
 
+    const isAuthenticated = user !== null;
+
     return (
-        <AuthContext.Provider value={{ user, login, logout }}>
+        <AuthContext.Provider value={{ user, isAuthenticated, isLoading, login, logout }}>
             {children}
         </AuthContext.Provider>
     );

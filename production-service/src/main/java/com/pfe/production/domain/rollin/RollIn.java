@@ -23,6 +23,8 @@ public class RollIn {
     private Double width; // mm or cm
     private Double length; // meters
     private RollInStatus status;
+    private String intexId;
+    private String allocatedToFormVersionId;
     private Boolean deleted = false;
 
     @CreatedBy
@@ -124,7 +126,24 @@ public class RollIn {
         this.updatedAt = updatedAt;
     }
 
+    public String getIntexId() {
+        return intexId;
+    }
+
+    public void setIntexId(String intexId) {
+        this.intexId = intexId;
+    }
+
+    public String getAllocatedToFormVersionId() {
+        return allocatedToFormVersionId;
+    }
+
+    public void setAllocatedToFormVersionId(String allocatedToFormVersionId) {
+        this.allocatedToFormVersionId = allocatedToFormVersionId;
+    }
+
     public enum RollInStatus {
+        NEW,
         IN_STOCK,
         ALLOCATED,
         USED,
