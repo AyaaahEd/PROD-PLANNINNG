@@ -28,3 +28,30 @@ metaboard:
     processed-dir: ${METABOARD_FTP_PROCESSED_DIR:/processed}
   sync:
     enabled: ${METABOARD_SYNC_ENABLED:false}
+
+intex:
+  url: ${INTEX_URL:http://localhost:8090}
+  timeout-seconds: ${INTEX_TIMEOUT:30}
+  sync:
+    interval-ms: ${INTEX_SYNC_INTERVAL_MS:600000}
+
+order-service:
+  url: ${ORDER_SERVICE_URL:http://localhost:8085}
+  timeout-seconds: ${ORDER_SERVICE_TIMEOUT:30}
+
+configuration-service:
+  url: ${CONFIGURATION_SERVICE_URL:http://localhost:8086}
+  timeout-seconds: ${CONFIGURATION_SERVICE_TIMEOUT:30}
+
+aws:
+  region: ${AWS_REGION:eu-west-1}
+  s3-bucket: ${S3_BUCKET:production-assets}
+  sqs-command-queue: ${SQS_COMMAND_QUEUE:none}
+  sqs-event-queue: ${SQS_EVENT_QUEUE:none}
+  sqs-dead-letter-queue: ${SQS_DEAD_LETTER_QUEUE:none}
+
+app:
+  init:
+    seed-machines: ${APP_INIT_SEED_MACHINES:true}
+    seed-test-data: ${APP_INIT_SEED_TEST_DATA:false}
+

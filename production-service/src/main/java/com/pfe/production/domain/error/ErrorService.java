@@ -30,7 +30,7 @@ public class ErrorService {
         error.setErrorCode(errorCode);
         error.setErrorMessage(errorMessage);
         error.setStackTrace(stackTrace);
-        error.setStatus(ErrorEntry.ErrorStatus.OPEN);
+        error.setStatus(ErrorEntry.ErrorStatus.NEW);
         error.setCreatedAt(LocalDateTime.now());
 
         // Also log to audit log for redundancy/traceability
@@ -58,6 +58,24 @@ public class ErrorService {
         error.setResolvedBy(resolvedBy);
         error.setResolvedAt(LocalDateTime.now());
 
+        return errorRepository.save(error);
+    }
+
+    @Transactional
+    public ErrorEntry investigateError(String id) {
+        ErrorEntry error = errorRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Error not found: " + id));
+
+        error.investigate();
+        return errorRepository.save(error);
+    }
+
+    @Transactional
+    public ErrorEntry ignoreError(String id, String reason) {
+        ErrorEntry error = errorRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Error not found: " + id));
+
+        error.ignore(reason);
         return errorRepository.save(error);
     }
 

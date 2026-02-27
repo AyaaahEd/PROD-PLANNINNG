@@ -29,9 +29,7 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <AuthProvider>
           <NavBar />
-          <main className="min-h-screen">
-            {children}
-          </main>
+          {children}
         </AuthProvider>
       </body>
     </html>

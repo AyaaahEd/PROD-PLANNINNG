@@ -14,14 +14,14 @@ interface TimelineGridProps {
     onAddProduct: () => void;
 }
 
-const STATUS_CONFIG: Record<PlanningEntry["status"], { bg: string; text: string; dot: string; label: string }> = {
-    planned: { bg: "bg-amber-50 border-amber-200", text: "text-amber-700", dot: "bg-amber-400", label: "Planifié" },
-    in_progress: { bg: "bg-blue-50 border-blue-200", text: "text-blue-700", dot: "bg-blue-400", label: "En cours" },
-    completed: { bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700", dot: "bg-emerald-400", label: "Terminé" },
-    cancelled: { bg: "bg-gray-50 border-gray-200", text: "text-gray-500", dot: "bg-gray-400", label: "Annulé" },
+const STATUS_CONFIG: Record<PlanningEntry["status"], { bg: string; border: string; text: string; dot: string; label: string }> = {
+    planned: { bg: "bg-amber-50", border: "border-amber-300", text: "text-amber-700", dot: "bg-amber-400", label: "Planifié" },
+    in_progress: { bg: "bg-blue-50", border: "border-blue-300", text: "text-blue-700", dot: "bg-blue-400", label: "En cours" },
+    completed: { bg: "bg-emerald-50", border: "border-emerald-300", text: "text-emerald-700", dot: "bg-emerald-400", label: "Terminé" },
+    cancelled: { bg: "bg-gray-50", border: "border-gray-300", text: "text-gray-500", dot: "bg-gray-400", label: "Annulé" },
 };
 
-const DAYS_FR = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+const DAYS_FR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntriesChange, onAddProduct }: TimelineGridProps) {
     const currentDate = new Date(selectedDate);
@@ -47,7 +47,6 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                 };
             });
         }
-        // month view — days of the month
         const year = currentDate.getFullYear();
         const month = currentDate.getMonth();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -64,9 +63,7 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
     function getEntriesForMachineAndColumn(machineId: string, columnKey: string): PlanningEntry[] {
         return entries.filter((e) => {
             if (e.machineId !== machineId) return false;
-            if (viewMode === "day") {
-                return e.plannedDate === selectedDate;
-            }
+            if (viewMode === "day") return e.plannedDate === selectedDate;
             return e.plannedDate === columnKey;
         });
     }
@@ -80,41 +77,29 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
     const today = new Date().toISOString().split("T")[0];
 
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            {/* Grid Header */}
-            <div className="px-4 py-3 bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 text-sm text-gray-500">
-                        <span className="w-2 h-2 rounded-full bg-amber-400"></span> Planifié
-                        <span className="w-2 h-2 rounded-full bg-blue-400 ml-2"></span> En cours
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 ml-2"></span> Terminé
-                    </div>
-                </div>
-                <div className="text-sm font-medium text-gray-600">
-                    {machines.length} machine{machines.length !== 1 ? "s" : ""} · {entries.length} produit{entries.length !== 1 ? "s" : ""}
-                </div>
-            </div>
-
+        <div className="bg-white rounded border border-gray-300 overflow-hidden">
             {/* Scrollable grid */}
             <div className="overflow-x-auto">
-                <div className={`${viewMode === "month" ? "min-w-[1600px]" : viewMode === "day" ? "min-w-[1400px]" : "min-w-[900px]"}`}>
+                <div className={`${viewMode === "month" ? "min-w-[1800px]" : viewMode === "day" ? "min-w-[1600px]" : "min-w-[900px]"}`}>
                     {/* Column Headers */}
-                    <div className="flex border-b border-gray-200 sticky top-0 z-20 bg-white">
-                        <div className="w-36 min-w-[9rem] p-2 font-semibold text-xs text-gray-700 bg-gray-50 border-r border-gray-200 sticky left-0 z-30 flex items-center gap-1.5">
-                            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                            </svg>
+                    <div className="flex border-b border-gray-300 sticky top-0 z-20">
+                        {/* Machine Column Header */}
+                        <div className="w-44 min-w-[11rem] px-4 py-3 font-bold text-sm text-gray-800 bg-gray-50 border-r border-gray-300 sticky left-0 z-30">
                             Machines
                         </div>
+                        {/* Time/Date Column Headers */}
                         {columns.map((col) => {
                             const isCurrentDay = col.key === today || (viewMode === "day" && selectedDate === today);
                             return (
-                                <div key={col.key} className={`flex-1 min-w-[40px] p-2 text-center border-r border-gray-100 ${isCurrentDay ? "bg-indigo-50" : ""}`}>
-                                    <div className={`text-xs font-semibold ${isCurrentDay ? "text-indigo-600" : "text-gray-500"}`}>
+                                <div
+                                    key={col.key}
+                                    className={`flex-1 min-w-[50px] px-1 py-3 text-center border-r border-gray-200 ${isCurrentDay ? "bg-blue-50" : "bg-gray-50"}`}
+                                >
+                                    <div className={`text-xs font-bold ${isCurrentDay ? "text-blue-600" : "text-gray-600"}`}>
                                         {col.label}
                                     </div>
                                     {col.sublabel && (
-                                        <div className={`text-[10px] ${isCurrentDay ? "text-indigo-400" : "text-gray-400"}`}>
+                                        <div className={`text-[11px] mt-0.5 font-medium ${isCurrentDay ? "text-blue-400" : "text-gray-400"}`}>
                                             {col.sublabel}
                                         </div>
                                     )}
@@ -125,25 +110,20 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
 
                     {/* Machine Rows */}
                     {machines.map((machine) => (
-                        <div key={machine.machineId} className="flex border-b border-gray-100 group hover:bg-gray-50/50 transition-colors">
-                            <div className="w-36 min-w-[9rem] p-2 border-r border-gray-200 bg-white sticky left-0 z-10">
-                                <div className="flex items-center gap-1.5">
-                                    <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${machine.status === "AVAILABLE" ? "bg-emerald-400" :
-                                        machine.status === "BUSY" ? "bg-blue-400" :
-                                            machine.status === "MAINTENANCE" ? "bg-amber-400" : "bg-red-400"
-                                        }`} />
-                                    <span className="text-xs font-medium text-gray-900 truncate">{machine.name}</span>
-                                </div>
-                                <div className="text-[10px] text-gray-400 mt-0.5 uppercase tracking-wider">{machine.status}</div>
+                        <div key={machine.machineId} className="flex border-b border-gray-100 hover:bg-gray-50/50 transition-colors">
+                            {/* Machine Name */}
+                            <div className="w-44 min-w-[11rem] px-4 py-3 border-r border-gray-300 bg-white sticky left-0 z-10 flex items-center">
+                                <span className="text-sm font-medium text-gray-800">{machine.name}</span>
                             </div>
+
+                            {/* Timeline Cells */}
                             {columns.map((col) => {
                                 const cellEntries = getEntriesForMachineAndColumn(machine.machineId, col.key);
                                 const isCurrentDay = col.key === today;
                                 return (
                                     <div
                                         key={col.key}
-                                        className={`flex-1 min-w-[36px] border-r border-dashed border-gray-100 min-h-[40px] relative cursor-pointer hover:bg-indigo-50/20 transition-colors ${isCurrentDay ? "bg-indigo-50/10" : ""
-                                            }`}
+                                        className={`flex-1 min-w-[50px] border-r border-gray-200 min-h-[48px] relative cursor-pointer hover:bg-gray-50 transition-colors ${isCurrentDay ? "bg-blue-50/20" : ""}`}
                                         onClick={() => cellEntries.length === 0 && onAddProduct()}
                                     >
                                         {cellEntries.map((entry) => {
@@ -151,24 +131,22 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                                             return (
                                                 <div
                                                     key={entry.id}
-                                                    className={`${config.bg} border rounded m-px group/entry relative overflow-hidden`}
+                                                    className={`${config.bg} ${config.border} border rounded m-0.5 group/entry relative overflow-hidden`}
                                                     title={`${entry.productName} (x${entry.quantity}) — ${config.label}`}
                                                 >
-                                                    {/* Product info — single line */}
-                                                    <div className="flex items-center gap-px px-1 py-px">
-                                                        <span className={`w-1 h-1 rounded-full flex-shrink-0 ${config.dot}`} />
-                                                        <span className={`text-[7px] font-semibold truncate ${config.text}`}>
+                                                    <div className="flex items-center gap-1 px-1.5 py-1">
+                                                        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${config.dot}`} />
+                                                        <span className={`text-[9px] font-bold truncate ${config.text}`}>
                                                             {entry.productName}
                                                         </span>
                                                     </div>
-                                                    {/* Actions — visible on hover */}
-                                                    <div className="hidden group-hover/entry:flex items-center justify-end gap-px absolute top-0 right-0 bg-white/90 rounded-bl px-0.5 py-px">
+                                                    <div className="hidden group-hover/entry:flex items-center justify-end absolute top-0 right-0 bg-white/90 rounded-bl px-1 py-0.5">
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); handleDelete(entry.id); }}
-                                                            className="w-3 h-3 flex items-center justify-center rounded bg-red-100 hover:bg-red-200 text-red-500 transition-colors"
+                                                            className="w-4 h-4 flex items-center justify-center rounded bg-red-100 hover:bg-red-200 text-red-500 transition-colors"
                                                             title="Supprimer"
                                                         >
-                                                            <svg className="w-2 h-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                                                             </svg>
                                                         </button>
@@ -176,10 +154,9 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                                                 </div>
                                             );
                                         })}
-                                        {/* Add hint on hover for empty cells */}
                                         {cellEntries.length === 0 && (
                                             <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                                                <svg className="w-3 h-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                                                 </svg>
                                             </div>
@@ -192,11 +169,11 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
 
                     {/* Empty state */}
                     {machines.length === 0 && (
-                        <div className="p-12 text-center">
-                            <svg className="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div className="p-16 text-center">
+                            <svg className="w-12 h-12 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                             </svg>
-                            <p className="text-gray-500 font-medium">Aucune machine configurée</p>
+                            <p className="text-gray-500 font-semibold">Aucune machine configurée</p>
                             <p className="text-gray-400 text-sm mt-1">Allez dans la page Machines pour en ajouter.</p>
                         </div>
                     )}

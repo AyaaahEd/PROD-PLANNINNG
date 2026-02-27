@@ -115,4 +115,25 @@ public class FormVersionService {
     private boolean isMachineAvailable(String machineId, LocalDateTime start, LocalDateTime end) {
         return !formVersionRepository.existsOverlappingPlanning(machineId, start, end);
     }
+
+    @Transactional
+    public FormVersion updateState(String id, FormVersion.FormVersionState newState) {
+        FormVersion version = formVersionRepository.findById(id)
+                .filter(v -> !Boolean.TRUE.equals(v.getDeleted()))
+                .orElseThrow(() -> new IllegalArgumentException("FormVersion not found: " + id));
+
+        version.setState(newState);
+        version.setUpdatedAt(LocalDateTime.now());
+        return formVersionRepository.save(version);
+    }
+
+    @Transactional
+    public void deleteVersion(String id) {
+        FormVersion version = formVersionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("FormVersion not found: " + id));
+
+        version.setDeleted(true);
+        version.setUpdatedAt(LocalDateTime.now());
+        formVersionRepository.save(version);
+    }
 }

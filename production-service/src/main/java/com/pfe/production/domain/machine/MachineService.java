@@ -94,4 +94,57 @@ public class MachineService {
                 .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
                 .orElseThrow(() -> new IllegalArgumentException("Machine not found: " + id));
     }
+
+    @Transactional
+    public Machine updateMachine(String id, CreateMachineRequest request) {
+        Machine machine = machineRepository.findById(id)
+                .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
+                .orElseThrow(() -> new IllegalArgumentException("Machine not found: " + id));
+
+        machine.setName(request.name());
+        machine.setLocation(request.location());
+        machine.setProcessing(request.processing());
+        machine.setSetup(request.setup());
+        if (request.speeds() != null)
+            machine.setSpeeds(request.speeds());
+        if (request.workTimes() != null) {
+            machineValidator.validateWorkTimes(request.workTimes());
+            machine.setWorkTimes(request.workTimes());
+        }
+        machine.setUpdatedAt(LocalDateTime.now());
+
+        auditLogService.log(id, "MACHINE", "UPDATE", "Machine updated: " + machine.getName(), "system");
+        return machineRepository.save(machine);
+    }
+
+    @Transactional
+    public void deleteMachine(String id) {
+        Machine machine = machineRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Machine not found: " + id));
+
+        machine.setDeleted(true);
+        machine.setUpdatedAt(LocalDateTime.now());
+        machineRepository.save(machine);
+
+        auditLogService.log(id, "MACHINE", "DELETE", "Machine soft-deleted: " + machine.getName(), "system");
+    }
+
+    @Transactional
+    public Machine removeReservation(String id, int reservationIndex) {
+        Machine machine = machineRepository.findById(id)
+                .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
+                .orElseThrow(() -> new IllegalArgumentException("Machine not found: " + id));
+
+        if (machine.getReservations() == null || reservationIndex < 0
+                || reservationIndex >= machine.getReservations().size()) {
+            throw new IllegalArgumentException("Invalid reservation index: " + reservationIndex);
+        }
+
+        machine.getReservations().remove(reservationIndex);
+        machine.setUpdatedAt(LocalDateTime.now());
+
+        auditLogService.log(id, "MACHINE", "REMOVE_RESERVATION", "Reservation removed at index " + reservationIndex,
+                "system");
+        return machineRepository.save(machine);
+    }
 }

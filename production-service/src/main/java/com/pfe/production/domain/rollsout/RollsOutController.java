@@ -55,4 +55,23 @@ public class RollsOutController {
             return ResponseEntity.notFound().build();
         }
     }
+
+    @GetMapping
+    public ResponseEntity<List<RollsOutResponse>> getAllRollsOut() {
+        List<RollsOutResponse> rolls = rollsOutService.findAll().stream()
+                .map(RollsOutResponse::fromEntity)
+                .toList();
+        return ResponseEntity.ok(rolls);
+    }
+
+    @PostMapping("/{id}/pdf/regenerate")
+    public ResponseEntity<Void> regeneratePdf(@PathVariable String id) {
+        try {
+            rollsOutService.getRollsOutById(id); // validates existence
+            // PDF regeneration would be handled by an external service
+            return ResponseEntity.accepted().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
 }

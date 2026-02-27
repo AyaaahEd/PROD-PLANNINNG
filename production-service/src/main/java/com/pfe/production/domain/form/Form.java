@@ -482,6 +482,7 @@ public class Form {
 
     public enum FormState {
         WAITING_FOR_MANUFACTURING,
+        PLANNED,
         IN_PROGRESS,
         DONE
     }

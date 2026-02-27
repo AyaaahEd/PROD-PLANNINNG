@@ -52,4 +52,27 @@ public class FormVersionController {
             return ResponseEntity.badRequest().build();
         }
     }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<FormVersionResponse> updateStatus(@PathVariable String id,
+            @RequestBody java.util.Map<String, String> payload) {
+        try {
+            String stateStr = payload.get("state");
+            FormVersion.FormVersionState newState = FormVersion.FormVersionState.valueOf(stateStr);
+            FormVersion updated = formVersionService.updateState(id, newState);
+            return ResponseEntity.ok(FormVersionResponse.fromEntity(updated));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteVersion(@PathVariable String id) {
+        try {
+            formVersionService.deleteVersion(id);
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
 }

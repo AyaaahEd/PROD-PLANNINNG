@@ -84,7 +84,8 @@ public class PaletteValidator {
      */
     public void validateStateTransition(PaletteState from, PaletteState to) {
         boolean valid = switch (from) {
-            case WAITING_FOR_MANUFACTURING -> to == PaletteState.IN_PROGRESS;
+            case WAITING_FOR_MANUFACTURING -> to == PaletteState.PLANNED || to == PaletteState.IN_PROGRESS;
+            case PLANNED -> to == PaletteState.IN_PROGRESS;
             case IN_PROGRESS -> to == PaletteState.DONE;
             case DONE -> false;
         };

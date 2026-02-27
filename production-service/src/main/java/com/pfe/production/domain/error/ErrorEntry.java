@@ -18,8 +18,15 @@ public class ErrorEntry {
     private String errorCode;
     private String errorMessage;
     private String stackTrace;
+    private String comment;
+    private String prepressInfo;
+    private Integer quantity;
+    private String jobId;
+    private String orderItemId;
+    private String machineId;
+    private String rollsOutId;
 
-    private ErrorStatus status = ErrorStatus.OPEN;
+    private ErrorStatus status = ErrorStatus.NEW;
 
     private String resolvedBy;
     private LocalDateTime resolvedAt;
@@ -118,9 +125,103 @@ public class ErrorEntry {
         this.createdAt = createdAt;
     }
 
+    public String getComment() {
+        return comment;
+    }
+
+    public void setComment(String comment) {
+        this.comment = comment;
+    }
+
+    public String getPrepressInfo() {
+        return prepressInfo;
+    }
+
+    public void setPrepressInfo(String prepressInfo) {
+        this.prepressInfo = prepressInfo;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
+    }
+
+    public String getJobId() {
+        return jobId;
+    }
+
+    public void setJobId(String jobId) {
+        this.jobId = jobId;
+    }
+
+    public String getOrderItemId() {
+        return orderItemId;
+    }
+
+    public void setOrderItemId(String orderItemId) {
+        this.orderItemId = orderItemId;
+    }
+
+    public String getMachineId() {
+        return machineId;
+    }
+
+    public void setMachineId(String machineId) {
+        this.machineId = machineId;
+    }
+
+    public String getRollsOutId() {
+        return rollsOutId;
+    }
+
+    public void setRollsOutId(String rollsOutId) {
+        this.rollsOutId = rollsOutId;
+    }
+
+    // ===== Domain Behavior Methods =====
+
+    /**
+     * Transition: NEW → INVESTIGATING
+     */
+    public void investigate() {
+        if (this.status != ErrorStatus.NEW) {
+            throw new IllegalStateException("Can only investigate errors in NEW state. Current: " + status);
+        }
+        this.status = ErrorStatus.INVESTIGATING;
+    }
+
+    /**
+     * Transition: NEW/INVESTIGATING → RESOLVED
+     */
+    public void resolve(String resolution, String resolvedBy) {
+        if (this.status != ErrorStatus.NEW && this.status != ErrorStatus.INVESTIGATING) {
+            throw new IllegalStateException(
+                    "Can only resolve errors in NEW or INVESTIGATING state. Current: " + status);
+        }
+        this.status = ErrorStatus.RESOLVED;
+        this.resolution = resolution;
+        this.resolvedBy = resolvedBy;
+        this.resolvedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Transition: NEW/INVESTIGATING → IGNORED
+     */
+    public void ignore(String reason) {
+        if (this.status != ErrorStatus.NEW && this.status != ErrorStatus.INVESTIGATING) {
+            throw new IllegalStateException("Can only ignore errors in NEW or INVESTIGATING state. Current: " + status);
+        }
+        this.status = ErrorStatus.IGNORED;
+        this.resolution = reason;
+        this.resolvedAt = LocalDateTime.now();
+    }
+
     public enum ErrorStatus {
-        OPEN,
-        IN_PROGRESS,
+        NEW,
+        INVESTIGATING,
         RESOLVED,
         IGNORED
     }

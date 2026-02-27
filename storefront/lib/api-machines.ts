@@ -3,6 +3,7 @@ const API_URL = "http://localhost:8084/api/production/machines";
 export interface Machine {
     machineId: string;
     name: string;
+    location: string;
     status: string; // 'AVAILABLE', 'MAINTENANCE', 'BUSY', 'ERROR'
     capabilities: string[];
 }

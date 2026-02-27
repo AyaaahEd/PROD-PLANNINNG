@@ -102,4 +102,10 @@ public class RollsOutService {
                 .filter(r -> !Boolean.TRUE.equals(r.getDeleted()))
                 .orElseThrow(() -> new IllegalArgumentException("RollsOut not found: " + id));
     }
+
+    public List<RollsOut> findAll() {
+        return rollsOutRepository.findAll().stream()
+                .filter(r -> !Boolean.TRUE.equals(r.getDeleted()))
+                .toList();
+    }
 }

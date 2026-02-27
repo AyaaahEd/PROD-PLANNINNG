@@ -397,6 +397,7 @@ public class JobPalette {
 
     public enum PaletteState {
         WAITING_FOR_MANUFACTURING,
+        PLANNED,
         IN_PROGRESS,
         DONE
     }

@@ -3,6 +3,7 @@ package com.pfe.production.domain.orderitem;
 import com.pfe.production.shared.workflow.WorkflowEngine;
 import com.pfe.production.shared.workflow.WorkflowStep;
 import com.pfe.production.domain.audit.AuditLogService;
+import com.pfe.production.domain.machine.Machine;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +19,14 @@ public class OrderItemService {
     private final OrderItemRepository orderItemRepository;
     private final WorkflowEngine workflowEngine;
     private final AuditLogService auditLogService;
+    private final PromiseDateCalculator promiseDateCalculator;
 
     public OrderItemService(OrderItemRepository orderItemRepository, WorkflowEngine workflowEngine,
-            AuditLogService auditLogService) {
+            AuditLogService auditLogService, PromiseDateCalculator promiseDateCalculator) {
         this.orderItemRepository = orderItemRepository;
         this.workflowEngine = workflowEngine;
         this.auditLogService = auditLogService;
+        this.promiseDateCalculator = promiseDateCalculator;
     }
 
     @Transactional
@@ -136,5 +139,71 @@ public class OrderItemService {
 
     public Optional<OrderItem> getOrderItemByItemId(String itemId) {
         return orderItemRepository.findByItemId(itemId).filter(i -> !Boolean.TRUE.equals(i.getDeleted()));
+    }
+
+    public List<OrderItem> findAll() {
+        return orderItemRepository.findAll().stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getDeleted()))
+                .toList();
+    }
+
+    @Transactional
+    public OrderItem closeOrderItem(String id) {
+        OrderItem item = orderItemRepository.findById(id)
+                .filter(i -> !Boolean.TRUE.equals(i.getDeleted()))
+                .orElseThrow(() -> new IllegalArgumentException("OrderItem not found: " + id));
+
+        item.setClosed(true);
+        item.setUpdatedAt(LocalDateTime.now());
+
+        auditLogService.log(id, "ORDER_ITEM", "CLOSE", "Order item closed", "system");
+        return orderItemRepository.save(item);
+    }
+
+    /**
+     * Calculates and sets the promise available date for an order item.
+     * Extracts quality code and border from configuration properties,
+     * then uses the PromiseDateCalculator with the working calendar.
+     *
+     * @param id           the order item ID
+     * @param plannedDate  when the item was planned
+     * @param regularTimes regular work schedule (may be null for Mon-Fri default)
+     * @param otherTimes   holidays/special dates (may be null)
+     * @return the updated OrderItem with promiseAvailableDate set
+     */
+    @Transactional
+    public OrderItem calculatePromiseDate(String id,
+            LocalDateTime plannedDate,
+            List<Machine.RegularWorkTime> regularTimes,
+            List<Machine.OtherWorkTime> otherTimes) {
+        OrderItem item = orderItemRepository.findById(id)
+                .filter(i -> !Boolean.TRUE.equals(i.getDeleted()))
+                .orElseThrow(() -> new IllegalArgumentException("OrderItem not found: " + id));
+
+        // Extract quality and border from configurations
+        String quality = "0600"; // default
+        boolean hasBorder = false;
+
+        if (item.getConfigurationProperties() != null) {
+            for (OrderItem.ConfigurationProperty prop : item.getConfigurationProperties()) {
+                if ("quality".equalsIgnoreCase(prop.getCode())) {
+                    quality = prop.getLabel();
+                }
+                if ("border".equalsIgnoreCase(prop.getCode())) {
+                    hasBorder = "true".equalsIgnoreCase(prop.getLabel())
+                            || "yes".equalsIgnoreCase(prop.getLabel());
+                }
+            }
+        }
+
+        LocalDateTime promiseDate = promiseDateCalculator.calculate(
+                quality, hasBorder, plannedDate, regularTimes, otherTimes);
+
+        item.setPromiseAvailableDate(promiseDate);
+        item.setUpdatedAt(LocalDateTime.now());
+
+        auditLogService.log(id, "ORDER_ITEM", "PROMISE_DATE",
+                "Promise date calculated: " + promiseDate, "system");
+        return orderItemRepository.save(item);
     }
 }

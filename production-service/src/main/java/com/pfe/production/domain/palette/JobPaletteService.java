@@ -193,4 +193,36 @@ public class JobPaletteService {
     public Optional<JobPalette> getPaletteById(String id) {
         return jobPaletteRepository.findById(id).filter(p -> !Boolean.TRUE.equals(p.getDeleted()));
     }
+
+    public List<JobPalette> findAll() {
+        return jobPaletteRepository.findAll().stream()
+                .filter(p -> !Boolean.TRUE.equals(p.getDeleted()))
+                .toList();
+    }
+
+    @Transactional
+    public JobPalette updateState(String id, JobPalette.PaletteState newState) {
+        JobPalette palette = jobPaletteRepository.findById(id)
+                .filter(p -> !Boolean.TRUE.equals(p.getDeleted()))
+                .orElseThrow(() -> new IllegalArgumentException("Palette not found: " + id));
+
+        palette.setState(newState);
+        palette.setUpdatedAt(LocalDateTime.now());
+
+        JobPalette saved = jobPaletteRepository.save(palette);
+        auditLogService.log(saved.getId(), "PALETTE", "UPDATE_STATE", "State updated to " + newState, "system");
+        return saved;
+    }
+
+    @Transactional
+    public void deletePalette(String id) {
+        JobPalette palette = jobPaletteRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Palette not found: " + id));
+
+        palette.setDeleted(true);
+        palette.setUpdatedAt(LocalDateTime.now());
+        jobPaletteRepository.save(palette);
+
+        auditLogService.log(id, "PALETTE", "DELETE", "Palette soft-deleted", "system");
+    }
 }

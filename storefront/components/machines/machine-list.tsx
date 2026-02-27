@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { Machine, fetchMachines, deleteMachine } from "../../lib/api-machines";
 import { MachineModal } from "./machine-modal";
-import { Button } from "@repo/ui/button";
 
 export function MachineList() {
     const [machines, setMachines] = useState<Machine[]>([]);
@@ -19,7 +18,7 @@ export function MachineList() {
             setMachines(data);
             setError("");
         } catch (err) {
-            setError("Failed to load machines. Backend might be down.");
+            setError("Impossible de charger les machines. Vérifiez que le service backend est en marche.");
             console.error(err);
         } finally {
             setLoading(false);
@@ -31,12 +30,12 @@ export function MachineList() {
     }, []);
 
     const handleDelete = async (id: string) => {
-        if (!confirm("Are you sure you want to delete this machine?")) return;
+        if (!confirm("Êtes-vous sûr de vouloir supprimer cette machine ?")) return;
         try {
             await deleteMachine(id);
             loadMachines();
-        } catch (err) {
-            alert("Failed to delete machine");
+        } catch {
+            alert("Échec de la suppression de la machine");
         }
     };
 
@@ -50,77 +49,124 @@ export function MachineList() {
         setIsModalOpen(true);
     };
 
-    if (loading) return <div className="p-8 text-center text-gray-500">Loading machines...</div>;
-
     return (
-        <div className="w-full max-w-5xl mx-auto p-6">
-            <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-gray-800">Machine Management</h1>
-                <Button
-                    appName="storefront"
-                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded shadow-sm"
-                    onClick={openAddModal}
-                >
-                    + Add Machine
-                </Button>
+        <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)] bg-gray-50 flex flex-col">
+            {/* Breadcrumb */}
+            <div className="px-6 pt-4 pb-1">
+                <div className="flex items-center gap-1.5 text-sm">
+                    <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    <span className="text-gray-500">Planning Production</span>
+                    <span className="text-gray-400">{'>'}</span>
+                    <span className="text-sky-600 font-medium">Machines</span>
+                </div>
             </div>
 
-            {error && (
-                <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
-                    <p className="text-red-700">{error}</p>
-                    <p className="text-sm text-red-500 mt-1">Make sure production-service is running on port 8084.</p>
-                </div>
-            )}
-
-            {machines.length === 0 && !error ? (
-                <div className="text-center py-12 bg-gray-50 rounded-lg border border-dashed border-gray-300">
-                    <p className="text-gray-500">No machines found.</p>
+            {/* Header */}
+            <div className="px-6 pt-2 pb-4">
+                <div className="flex items-center justify-between">
+                    <h1 className="text-2xl font-bold text-gray-800">Machines</h1>
                     <button
                         onClick={openAddModal}
-                        className="text-blue-600 hover:underline mt-2 text-sm"
+                        className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded text-sm font-semibold transition-colors shadow-sm"
                     >
-                        Create your first machine
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+                        Ajouter une nouvelle machine
                     </button>
                 </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {machines.map((machine: Machine) => (
-                        <div
-                            key={machine.machineId}
-                            className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition p-5"
-                        >
-                            <div className="flex justify-between items-start mb-3">
-                                <h3 className="text-lg font-semibold text-gray-900">{machine.name}</h3>
-                                <span className={`px-2 py-1 text-xs font-bold rounded-full ${machine.status === 'AVAILABLE' ? 'bg-green-100 text-green-800' :
-                                    machine.status === 'MAINTENANCE' ? 'bg-yellow-100 text-yellow-800' :
-                                        'bg-red-100 text-red-800'
-                                    }`}>
-                                    {machine.status}
-                                </span>
-                            </div>
-                            <div className="text-sm text-gray-500 mb-4">
-                                ID: {machine.machineId.substring(0, 8)}...
-                            </div>
+            </div>
 
-                            <div className="flex justify-end gap-2 border-t pt-3 mt-1">
-                                <button
-                                    onClick={() => openEditModal(machine)}
-                                    className="text-sm text-blue-600 hover:text-blue-800 font-medium px-2 py-1 rounded hover:bg-blue-50"
-                                >
-                                    Edit
-                                </button>
-                                <button
-                                    onClick={() => handleDelete(machine.machineId)}
-                                    className="text-sm text-red-600 hover:text-red-800 font-medium px-2 py-1 rounded hover:bg-red-50"
-                                >
-                                    Delete
-                                </button>
-                            </div>
+            {/* Main Content */}
+            <div className="px-6 flex-1">
+                <div className="bg-white rounded border border-gray-200 p-5">
+                    {/* Results count */}
+                    <p className="text-sm text-gray-600 mb-4">
+                        {machines.length} résultat(s) trouvé(s)
+                    </p>
+
+                    {/* Error */}
+                    {error && (
+                        <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-4">
+                            <p className="text-red-700 text-sm">{error}</p>
                         </div>
-                    ))}
-                </div>
-            )}
+                    )}
 
+                    {/* Loading */}
+                    {loading ? (
+                        <div className="flex items-center justify-center py-16">
+                            <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+                        </div>
+                    ) : machines.length === 0 && !error ? (
+                        <div className="text-center py-12 border border-dashed border-gray-300 rounded">
+                            <p className="text-gray-500">Aucune machine trouvée.</p>
+                            <button onClick={openAddModal} className="text-sky-600 hover:underline mt-2 text-sm">
+                                Créer votre première machine
+                            </button>
+                        </div>
+                    ) : (
+                        /* Table */
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="border-b border-gray-200 bg-gray-50">
+                                        <th className="text-left py-3 px-4 font-semibold text-gray-600 w-[20%]">Nom</th>
+                                        <th className="text-center py-3 px-4 font-semibold text-gray-600 w-[20%]">Date de création</th>
+                                        <th className="text-center py-3 px-4 font-semibold text-gray-600 w-[20%]">Emplacement</th>
+                                        <th className="text-center py-3 px-4 font-semibold text-gray-600 w-[15%]">Status</th>
+                                        <th className="text-center py-3 px-4 font-semibold text-gray-600 w-[25%]">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {machines.map((machine) => (
+                                        <tr key={machine.machineId} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                            <td className="py-3.5 px-4 text-gray-800 font-medium">{machine.name}</td>
+                                            <td className="py-3.5 px-4 text-center text-gray-600">07/10/2020</td>
+                                            <td className="py-3.5 px-4 text-center text-gray-600">{machine.location || "Interne"}</td>
+                                            <td className="py-3.5 px-4 text-center">
+                                                {machine.status === "AVAILABLE" ? (
+                                                    <svg className="w-6 h-6 text-emerald-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                ) : machine.status === "MAINTENANCE" ? (
+                                                    <svg className="w-6 h-6 text-amber-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>
+                                                ) : (
+                                                    <svg className="w-6 h-6 text-red-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                )}
+                                            </td>
+                                            <td className="py-3.5 px-4 text-center">
+                                                <div className="flex items-center justify-center gap-2">
+                                                    <button
+                                                        onClick={() => openEditModal(machine)}
+                                                        className="text-sky-500 hover:text-sky-700 p-1.5 rounded hover:bg-sky-50 transition-colors"
+                                                        title="Modifier"
+                                                    >
+                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(machine.machineId)}
+                                                        className="text-red-400 hover:text-red-600 p-1.5 rounded hover:bg-red-50 transition-colors"
+                                                        title="Supprimer"
+                                                    >
+                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 mt-auto flex items-center justify-between">
+                <p className="text-xs text-gray-400">Copyright © 2026. MercuryFlooring Shop. Tous droits réservés</p>
+                <button className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded text-sm font-medium transition-colors">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    Exporter la capacité CSV
+                </button>
+            </div>
+
+            {/* Modal */}
             <MachineModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}

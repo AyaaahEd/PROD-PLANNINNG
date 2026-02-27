@@ -4,6 +4,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/production/palettes")
 public class JobPaletteController {
@@ -57,5 +60,36 @@ public class JobPaletteController {
                 .map(PaletteResponse::fromEntity)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping
+    public ResponseEntity<List<PaletteResponse>> getAllPalettes() {
+        List<PaletteResponse> palettes = jobPaletteService.findAll().stream()
+                .map(PaletteResponse::fromEntity)
+                .toList();
+        return ResponseEntity.ok(palettes);
+    }
+
+    @PutMapping("/{id}/state")
+    public ResponseEntity<PaletteResponse> updateState(@PathVariable String id,
+            @RequestBody Map<String, String> payload) {
+        try {
+            String stateStr = payload.get("state");
+            JobPalette.PaletteState newState = JobPalette.PaletteState.valueOf(stateStr);
+            return ResponseEntity.ok(PaletteResponse.fromEntity(
+                    jobPaletteService.updateState(id, newState)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deletePalette(@PathVariable String id) {
+        try {
+            jobPaletteService.deletePalette(id);
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 }

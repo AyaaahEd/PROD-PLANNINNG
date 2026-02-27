@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # MongoDB — primary read/write store
+  mongodb:
+    image: mongo:7.0
+    container_name: pp-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: production_planning
+    volumes:
+      - mongodb_data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    healthcheck:
+      test: [ "CMD", "mongosh", "--eval", "db.adminCommand('ping')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL — Axon event store
+  postgres:
+    image: postgres:16-alpine
+    container_name: pp-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: axon_event_store
+      POSTGRES_USER: axon
+      POSTGRES_PASSWORD: axon_secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U axon" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # LocalStack — local S3 + SQS emulation
+  localstack:
+    image: localstack/localstack:3.0
+    container_name: pp-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3,sqs
+      DEFAULT_REGION: eu-west-1
+      AWS_DEFAULT_REGION: eu-west-1
+      AWS_ACCESS_KEY_ID: localstack
+      AWS_SECRET_ACCESS_KEY: localstack
+    volumes:
+      - localstack_data:/var/lib/localstack
+
+  # FTP server — local Metaboard FTP emulation
+  ftp:
+    image: stilliard/pure-ftpd:latest
+    container_name: pp-ftp
+    ports:
+      - "21:21"
+      - "30000-30009:30000-30009"
+    environment:
+      PUBLICHOST: localhost
+      FTP_USER_NAME: admin
+      FTP_USER_PASS: changeme
+      FTP_USER_HOME: /home/ftpusers/admin
+    volumes:
+      - ftp_data:/home/ftpusers
+
+volumes:
+  mongodb_data:
+  postgres_data:
+  localstack_data:
+  ftp_data:

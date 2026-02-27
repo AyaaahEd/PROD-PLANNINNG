@@ -35,7 +35,8 @@ public class FormVersionValidator {
             return;
 
         boolean valid = switch (from) {
-            case WAITING_FOR_MANUFACTURING -> to == FormVersionState.IN_PROGRESS;
+            case WAITING_FOR_MANUFACTURING -> to == FormVersionState.PLANNED || to == FormVersionState.IN_PROGRESS;
+            case PLANNED -> to == FormVersionState.IN_PROGRESS;
             case IN_PROGRESS -> to == FormVersionState.DONE;
             case DONE -> false;
         };

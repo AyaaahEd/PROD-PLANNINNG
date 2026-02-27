@@ -386,6 +386,7 @@ public class FormVersion {
 
     public enum FormVersionState {
         WAITING_FOR_MANUFACTURING,
+        PLANNED,
         IN_PROGRESS,
         DONE
     }

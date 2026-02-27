@@ -44,7 +44,8 @@ public class OrderItemValidator {
      */
     public void validateStateTransition(OrderItemState from, OrderItemState to) {
         boolean valid = switch (from) {
-            case WAITING_FOR_MANUFACTURING -> to == OrderItemState.IN_PROGRESS;
+            case WAITING_FOR_MANUFACTURING -> to == OrderItemState.PLANNED || to == OrderItemState.IN_PROGRESS;
+            case PLANNED -> to == OrderItemState.IN_PROGRESS;
             case IN_PROGRESS -> to == OrderItemState.DONE;
             case DONE -> false; // Terminal state, closing uses the 'closed' flag
         };

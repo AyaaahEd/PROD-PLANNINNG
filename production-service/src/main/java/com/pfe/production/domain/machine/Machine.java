@@ -224,10 +224,27 @@ public class Machine {
         }
     }
 
+    /**
+     * Speed calculation types as defined in Section 14.
+     */
+    public enum SpeedType {
+        /** (width × height × pieces) / (range × efficiency) */
+        SQUARE_METER_RANGE,
+        /** pieces / (range × efficiency) */
+        PIECES_RANGE,
+        /** (height × pieces) / (speed × efficiency) */
+        METER,
+        /** (2w + 2h) × pieces / (speed × efficiency) */
+        METER_CIRCUMFERENCE
+    }
+
     public static class Speed {
         private String qualityCode;
         private Double speed;
         private String unit; // m/h, units/h
+        private SpeedType speedType;
+        private Double efficiency; // 0.0-1.0
+        private Double range; // for range-based speed types
 
         public String getQualityCode() {
             return qualityCode;
@@ -251,6 +268,30 @@ public class Machine {
 
         public void setUnit(String unit) {
             this.unit = unit;
+        }
+
+        public SpeedType getSpeedType() {
+            return speedType;
+        }
+
+        public void setSpeedType(SpeedType speedType) {
+            this.speedType = speedType;
+        }
+
+        public Double getEfficiency() {
+            return efficiency;
+        }
+
+        public void setEfficiency(Double efficiency) {
+            this.efficiency = efficiency;
+        }
+
+        public Double getRange() {
+            return range;
+        }
+
+        public void setRange(Double range) {
+            this.range = range;
         }
     }
 
@@ -420,22 +461,56 @@ public class Machine {
     // ===== Calculation Methods (Section 14) =====
 
     /**
-     * Calculates how many minutes this machine needs for a given
-     * quality/width/quantity.
-     * Formula: (width * quantity) / speed
+     * Calculates how many minutes this machine needs for a given job.
+     * Supports 4 speed formula types as defined in Section 14.
+     *
+     * @param qualityCode the quality code to look up speed config
+     * @param width       item width in meters
+     * @param height      item height in meters
+     * @param pieces      number of pieces
+     * @return time in minutes (minimum 1)
      */
-    public double timeCapacity(String qualityCode, double width, int quantity) {
-        Speed speed = getSpeedForQuality(qualityCode);
-        if (speed.getSpeed() == null || speed.getSpeed() <= 0) {
+    public double timeCapacity(String qualityCode, double width, double height, int pieces) {
+        Speed speedConfig = getSpeedForQuality(qualityCode);
+        if (speedConfig.getSpeed() == null || speedConfig.getSpeed() <= 0) {
             throw new IllegalStateException("Speed not configured for quality: " + qualityCode);
         }
-        double totalMeters = width * quantity;
-        double minutes = (totalMeters / speed.getSpeed()) * 60; // speed is m/h → convert to minutes
+
+        double efficiency = (speedConfig.getEfficiency() != null && speedConfig.getEfficiency() > 0)
+                ? speedConfig.getEfficiency()
+                : 1.0;
+        double range = (speedConfig.getRange() != null && speedConfig.getRange() > 0)
+                ? speedConfig.getRange()
+                : 1.0;
+        double spd = speedConfig.getSpeed();
+
+        SpeedType type = speedConfig.getSpeedType() != null
+                ? speedConfig.getSpeedType()
+                : SpeedType.METER;
+
+        double minutes = switch (type) {
+            case SQUARE_METER_RANGE ->
+                (width * height * pieces) / (range * efficiency);
+            case PIECES_RANGE ->
+                pieces / (range * efficiency);
+            case METER ->
+                (height * pieces) / (spd * efficiency);
+            case METER_CIRCUMFERENCE ->
+                ((2 * width + 2 * height) * pieces) / (spd * efficiency);
+        };
+
         // Apply setup time
         if (setup != null && setup.getSetupTime() != null) {
             minutes += setup.getSetupTime();
         }
         return Math.max(1, minutes); // minimum 1 minute
+    }
+
+    /**
+     * Backward-compatible overload (uses height=0, defaults to METER formula).
+     */
+    public double timeCapacity(String qualityCode, double width, int quantity) {
+        return timeCapacity(qualityCode, width, 0, quantity);
     }
 
     /**

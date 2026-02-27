@@ -62,4 +62,35 @@ public class MachineController {
             return ResponseEntity.notFound().build();
         }
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<MachineResponse> updateMachine(@PathVariable String id,
+            @Valid @RequestBody CreateMachineRequest request) {
+        try {
+            return ResponseEntity.ok(MachineResponse.fromEntity(machineService.updateMachine(id, request)));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteMachine(@PathVariable String id) {
+        try {
+            machineService.deleteMachine(id);
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @DeleteMapping("/{id}/reservations/{reservationIndex}")
+    public ResponseEntity<MachineResponse> deleteReservation(@PathVariable String id,
+            @PathVariable int reservationIndex) {
+        try {
+            return ResponseEntity.ok(MachineResponse.fromEntity(
+                    machineService.removeReservation(id, reservationIndex)));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
 }

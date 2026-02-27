@@ -11,9 +11,11 @@ import java.util.Map;
 public class OrderItemController {
 
     private final OrderItemService orderItemService;
+    private final ReprintService reprintService;
 
-    public OrderItemController(OrderItemService orderItemService) {
+    public OrderItemController(OrderItemService orderItemService, ReprintService reprintService) {
         this.orderItemService = orderItemService;
+        this.reprintService = reprintService;
     }
 
     @PostMapping
@@ -63,5 +65,81 @@ public class OrderItemController {
                 .map(OrderItemResponse::fromEntity)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping
+    public ResponseEntity<java.util.List<OrderItemResponse>> getAllOrderItems() {
+        java.util.List<OrderItemResponse> items = orderItemService.findAll().stream()
+                .map(OrderItemResponse::fromEntity)
+                .toList();
+        return ResponseEntity.ok(items);
+    }
+
+    @GetMapping("/overview")
+    public ResponseEntity<java.util.List<OrderItemResponse>> getOrderItemsOverview() {
+        // Overview returns same data for now; can be enriched with per-step quantities
+        java.util.List<OrderItemResponse> items = orderItemService.findAll().stream()
+                .map(OrderItemResponse::fromEntity)
+                .toList();
+        return ResponseEntity.ok(items);
+    }
+
+    @PostMapping("/{id}/close")
+    public ResponseEntity<OrderItemResponse> closeOrderItem(@PathVariable String id) {
+        try {
+            return ResponseEntity.ok(OrderItemResponse.fromEntity(orderItemService.closeOrderItem(id)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PostMapping("/{id}/publish-status")
+    public ResponseEntity<Void> publishStatus(@PathVariable String id) {
+        // Placeholder for external status publishing (to Order Service)
+        orderItemService.getOrderItemById(id)
+                .orElseThrow(() -> new IllegalArgumentException("OrderItem not found: " + id));
+        return ResponseEntity.accepted().build();
+    }
+
+    // ===== Reprint Endpoints (Section 15) =====
+
+    @PostMapping("/{id}/reprint/request")
+    public ResponseEntity<OrderItemResponse> requestReprintV2(@PathVariable String id,
+            @RequestBody Map<String, String> payload) {
+        try {
+            String reason = payload.getOrDefault("reason", "Quality issue");
+            return ResponseEntity.ok(OrderItemResponse.fromEntity(reprintService.requestReprint(id, reason)));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PostMapping("/{id}/reprint/push")
+    public ResponseEntity<OrderItemResponse> pushReprint(@PathVariable String id) {
+        try {
+            return ResponseEntity.ok(OrderItemResponse.fromEntity(reprintService.pushReprint(id)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PostMapping("/{id}/reprint/process")
+    public ResponseEntity<OrderItemResponse> processReprint(@PathVariable String id,
+            @RequestBody Map<String, String> payload) {
+        try {
+            String newFormId = payload.get("newFormId");
+            return ResponseEntity.ok(OrderItemResponse.fromEntity(reprintService.processReprint(id, newFormId)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PostMapping("/{id}/reprint/ignore")
+    public ResponseEntity<OrderItemResponse> ignoreReprint(@PathVariable String id) {
+        try {
+            return ResponseEntity.ok(OrderItemResponse.fromEntity(reprintService.ignoreReprint(id)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 }

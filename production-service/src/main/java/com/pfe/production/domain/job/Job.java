@@ -327,12 +327,14 @@ public class Job {
 
     public enum JobState {
         WAITING_FOR_MANUFACTURING,
+        PLANNED,
         IN_PROGRESS,
         DONE
     }
 
     public enum StepState {
         WAITING_FOR_MANUFACTURING,
+        PLANNED,
         IN_PROGRESS,
         DONE
     }

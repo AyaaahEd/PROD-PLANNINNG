@@ -447,6 +447,7 @@ public class OrderItem {
 
     public enum OrderItemState {
         WAITING_FOR_MANUFACTURING,
+        PLANNED,
         IN_PROGRESS,
         DONE
     }
