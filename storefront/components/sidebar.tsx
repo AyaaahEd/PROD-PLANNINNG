@@ -79,6 +79,16 @@ const PLANNING_SECTION = {
         { label: "Planning", href: "/planning" },
         { label: "Machines", href: "/machines" },
         { label: "Forms", href: "/forms" },
+        { label: "Form versions", href: "/form-versions" },
+        { label: "Rolls In", href: "/rolls-in" },
+        { label: "Rolls Out", href: "/rolls-out" },
+        { label: "Tâches", href: "/tasks" },
+        { label: "Résultats du travail", href: "/work-results" },
+        { label: "Coating In", href: "/coating-in" },
+        { label: "Coating Out", href: "/coating-out" },
+        { label: "Emballage", href: "/packaging" },
+        { label: "Réimpression", href: "/reprints" },
+        { label: "Erreurs", href: "/errors" },
     ],
 };
 
@@ -113,12 +123,12 @@ export function Sidebar() {
 
             {/* User info */}
             {!collapsed && (
-                <div className="px-4 py-3 border-b border-gray-100">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                <div className="px-4 py-4 border-b border-gray-100">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-700 font-bold text-xs flex-shrink-0">
                             H
                         </div>
-                        <span className="text-sm font-medium text-gray-700 truncate">hiba eddourti</span>
+                        <span className="text-[13px] font-medium text-gray-700 truncate">hiba eddourti</span>
                         <svg className="w-3 h-3 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                         </svg>
@@ -135,7 +145,7 @@ export function Sidebar() {
                             <>
                                 <button
                                     onClick={() => toggleMenu(item.label)}
-                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                                    className="w-full flex items-center gap-3 px-4 py-3 text-[14px] font-medium text-gray-600 hover:bg-gray-50 transition-colors"
                                 >
                                     <svg className="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={item.icon} />
@@ -150,15 +160,15 @@ export function Sidebar() {
                                     )}
                                 </button>
                                 {!collapsed && openMenus[item.label] && (
-                                    <div className="ml-8 border-l border-gray-100">
+                                    <div className="flex flex-col">
                                         {item.children.map((child) => (
                                             <Link
                                                 key={child.href}
                                                 href={child.href}
-                                                className={`block px-4 py-2 text-sm ${pathname === child.href
-                                                    ? "text-indigo-600 bg-indigo-50 font-medium"
+                                                className={`block pl-12 pr-4 py-2.5 text-[14px] transition-colors ${pathname === child.href
+                                                    ? "bg-[#e5f8fd] text-gray-800 border-r-[3px] border-[#009fe3]"
                                                     : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-                                                    } transition-colors`}
+                                                    }`}
                                             >
                                                 {child.label}
                                             </Link>
@@ -169,8 +179,8 @@ export function Sidebar() {
                         ) : (
                             <Link
                                 href={item.href || "/"}
-                                className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${pathname === item.href
-                                    ? "text-indigo-600 bg-indigo-50"
+                                className={`flex items-center gap-3 px-4 py-3 text-[14px] font-medium transition-colors ${pathname === item.href
+                                    ? "bg-[#e5f8fd] text-gray-800 border-r-[3px] border-[#009fe3]"
                                     : "text-gray-600 hover:bg-gray-50"
                                     }`}
                             >
@@ -184,35 +194,35 @@ export function Sidebar() {
                 ))}
 
                 {/* Planning Production section — highlighted */}
-                <div className="mt-2">
+                <div className="mt-1">
                     <button
                         onClick={() => toggleMenu("Planning Production")}
-                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold transition-colors ${isPlanningActive
-                            ? "text-emerald-700"
+                        className={`w-full flex items-center gap-3 px-4 py-3 text-[14px] font-semibold transition-colors ${isPlanningActive
+                            ? "text-[#009fe3]"
                             : "text-gray-600 hover:bg-gray-50"
                             }`}
                     >
-                        <svg className={`w-5 h-5 flex-shrink-0 ${isPlanningActive ? "text-emerald-500" : "text-gray-400"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className={`w-5 h-5 flex-shrink-0 ${isPlanningActive ? "text-[#009fe3]" : "text-gray-400"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={PLANNING_SECTION.icon} />
                         </svg>
                         {!collapsed && (
                             <>
                                 <span className="flex-1 text-left truncate">{PLANNING_SECTION.label}</span>
-                                <svg className={`w-4 h-4 transition-transform ${isPlanningActive ? "text-emerald-400" : "text-gray-400"} ${openMenus["Planning Production"] ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className={`w-4 h-4 transition-transform ${isPlanningActive ? "text-[#009fe3]" : "text-gray-400"} ${openMenus["Planning Production"] ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                                 </svg>
                             </>
                         )}
                     </button>
                     {!collapsed && openMenus["Planning Production"] && (
-                        <div className="ml-4">
+                        <div className="flex flex-col py-1">
                             {PLANNING_SECTION.children.map((child) => (
                                 <Link
                                     key={child.href}
                                     href={child.href}
-                                    className={`block px-4 py-2 text-sm rounded-r-lg transition-colors ${pathname === child.href
-                                        ? "text-indigo-700 bg-indigo-50 font-semibold border-l-2 border-indigo-500"
-                                        : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                                    className={`block pl-12 pr-4 py-[10px] text-[13px] transition-colors ${pathname === child.href
+                                        ? "bg-[#ecf9fc] text-gray-800 border-r-[3px] border-[#00add8]"
+                                        : "text-[#555] hover:text-[#222] hover:bg-gray-50"
                                         }`}
                                 >
                                     {child.label}

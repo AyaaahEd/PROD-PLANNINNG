@@ -16,28 +16,17 @@ const DAYS_OF_WEEK = (() => {
     const dayNames = ["Di", "Lu", "Ma", "Me", "Je", "Ve", "Sa"];
     const dayName = dayNames[d.getDay()];
     const label = `${dayName} ${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
-    days.push({ label, value: Math.random() * 5000 + 500 });
+    days.push({ label, value: 0 });
   }
   return days;
 })();
 
 const MONTHS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
-const MONTHLY_SALES = MONTHS.map((m) => ({ month: m, value: Math.floor(Math.random() * 8000 + 1000) }));
+const MONTHLY_SALES = MONTHS.map((m) => ({ month: m, value: 0 }));
 
-const RECENT_ORDERS = [
-  { id: "CMD-2026-001", client: "Société ABC", date: "26/02/2026", total: "1 250,00 €", status: "En cours" },
-  { id: "CMD-2026-002", client: "Entreprise XYZ", date: "25/02/2026", total: "3 400,00 €", status: "Nouveau" },
-  { id: "CMD-2026-003", client: "Studio Design", date: "25/02/2026", total: "890,00 €", status: "En cours" },
-  { id: "CMD-2026-004", client: "Print Pro SARL", date: "24/02/2026", total: "2 100,00 €", status: "Expédié" },
-  { id: "CMD-2026-005", client: "MediaCorp", date: "24/02/2026", total: "675,00 €", status: "Nouveau" },
-];
+const RECENT_ORDERS: any[] = [];
 
-const NEW_CLIENTS = [
-  { name: "Société ABC", date: "26/02/2026", email: "contact@abc.com" },
-  { name: "Studio Design", date: "25/02/2026", email: "info@studiodesign.fr" },
-  { name: "MediaCorp", date: "24/02/2026", email: "hello@mediacorp.fr" },
-  { name: "PrintMax", date: "23/02/2026", email: "contact@printmax.com" },
-];
+const NEW_CLIENTS: any[] = [];
 
 /* ── Smooth line chart (courbe) ── */
 function LineChart({ data }: { data: { label: string; value: number }[] }) {
@@ -126,9 +115,9 @@ export default function DashboardPage() {
     }
   }, [isAuthenticated, isLoading, router]);
 
-  const totalCA = DAYS_OF_WEEK.reduce((s, d) => s + d.value, 0);
-  const pendingPayments = 3;
-  const pendingAmount = "4 320,00 €";
+  const totalCA = 0;
+  const pendingPayments = 0;
+  const pendingAmount = "0,00 €";
 
   if (isLoading || !isAuthenticated) {
     return (
@@ -239,33 +228,8 @@ export default function DashboardPage() {
           <div className="col-span-7">
             <div className="bg-white rounded border border-gray-200 p-5">
               <h2 className="text-lg font-bold text-gray-800 mb-4">Nouvelles commandes</h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-200">
-                      <th className="text-left py-2 px-3 font-semibold text-gray-600">N° Commande</th>
-                      <th className="text-left py-2 px-3 font-semibold text-gray-600">Client</th>
-                      <th className="text-left py-2 px-3 font-semibold text-gray-600">Date</th>
-                      <th className="text-right py-2 px-3 font-semibold text-gray-600">Total</th>
-                      <th className="text-center py-2 px-3 font-semibold text-gray-600">Statut</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {RECENT_ORDERS.map((order) => (
-                      <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50">
-                        <td className="py-2.5 px-3 font-medium text-sky-600">{order.id}</td>
-                        <td className="py-2.5 px-3 text-gray-700">{order.client}</td>
-                        <td className="py-2.5 px-3 text-gray-500">{order.date}</td>
-                        <td className="py-2.5 px-3 text-right font-medium text-gray-800">{order.total}</td>
-                        <td className="py-2.5 px-3 text-center">
-                          <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS_BADGE[order.status] || "bg-gray-100 text-gray-600"}`}>
-                            {order.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="overflow-x-auto text-center text-gray-400 py-8 text-sm">
+                Aucune nouvelle commande.
               </div>
             </div>
           </div>
@@ -274,19 +238,8 @@ export default function DashboardPage() {
           <div className="col-span-5">
             <div className="bg-white rounded border border-gray-200 p-5">
               <h2 className="text-lg font-bold text-gray-800 mb-4">Nouveaux clients</h2>
-              <div className="space-y-3">
-                {NEW_CLIENTS.map((client) => (
-                  <div key={client.email} className="flex items-center gap-3 p-3 rounded border border-gray-100 hover:bg-gray-50 transition-colors">
-                    <div className="w-10 h-10 bg-sky-100 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-sm font-bold text-sky-700">{client.name.charAt(0)}</span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-gray-800 truncate">{client.name}</p>
-                      <p className="text-xs text-gray-500 truncate">{client.email}</p>
-                    </div>
-                    <span className="text-xs text-gray-400 flex-shrink-0">{client.date}</span>
-                  </div>
-                ))}
+              <div className="overflow-x-auto text-center text-gray-400 py-8 text-sm">
+                Aucun nouveau client.
               </div>
             </div>
           </div>

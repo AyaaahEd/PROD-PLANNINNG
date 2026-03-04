@@ -10,6 +10,16 @@ const PLANNING_CHILDREN = [
     { label: "Planning", href: "/planning" },
     { label: "Machines", href: "/machines" },
     { label: "Forms", href: "/forms" },
+    { label: "Form versions", href: "/form-versions" },
+    { label: "Rolls In", href: "/rolls-in" },
+    { label: "Rolls Out", href: "/rolls-out" },
+    { label: "Tâches", href: "/tasks" },
+    { label: "Résultats du travail", href: "/work-results" },
+    { label: "Coating In", href: "/coating-in" },
+    { label: "Coating Out", href: "/coating-out" },
+    { label: "Emballage", href: "/packaging" },
+    { label: "Réimpression", href: "/reprints" },
+    { label: "Erreurs", href: "/errors" },
 ];
 
 const LANGUAGES = [
