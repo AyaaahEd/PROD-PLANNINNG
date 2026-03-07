@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://keycloak:8080/realms/production-realm/protocol/openid-connect/certs
   cloud:
     gateway:
       discovery:
@@ -15,10 +20,14 @@ spring:
           uri: lb://user-service
           predicates:
             - Path=/api/users/**
+          filters:
+            - TokenRelay=
         - id: production-service
           uri: lb://production-service
           predicates:
             - Path=/api/production/**
+          filters:
+            - TokenRelay=
 
 eureka:
   client:

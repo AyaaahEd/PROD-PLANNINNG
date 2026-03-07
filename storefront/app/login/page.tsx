@@ -108,7 +108,7 @@ export default function LoginPage() {
 
                     {/* Footer */}
                     <div className="mt-6 text-center animate-fade-in-up-delay-2">
-                        <p className="text-gray-500 text-sm">
+                        <p className="text-green-500 text-sm">
                             Pas encore de compte ?{" "}
                             <Link href="/register" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
                                 Créer un compte
@@ -118,7 +118,7 @@ export default function LoginPage() {
                 </div>
 
                 {/* Bottom text */}
-                <p className="text-center text-gray-600 text-xs mt-6">
+                <p className="text-center text-green-600 text-xs mt-6">
                     Production Planning System &copy; 2026
                 </p>
             </div>

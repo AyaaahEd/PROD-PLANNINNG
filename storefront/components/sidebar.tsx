@@ -128,7 +128,7 @@ export function Sidebar() {
                         <div className="w-8 h-8 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-700 font-bold text-xs flex-shrink-0">
                             H
                         </div>
-                        <span className="text-[13px] font-medium text-gray-700 truncate">hiba eddourti</span>
+                        <span className="text-[13px] font-medium text-green-700 truncate">hiba eddourti</span>
                         <svg className="w-3 h-3 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                         </svg>
@@ -145,7 +145,7 @@ export function Sidebar() {
                             <>
                                 <button
                                     onClick={() => toggleMenu(item.label)}
-                                    className="w-full flex items-center gap-3 px-4 py-3 text-[14px] font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+                                    className="w-full flex items-center gap-3 px-4 py-3 text-[14px] font-medium text-green-600 hover:bg-gray-50 transition-colors"
                                 >
                                     <svg className="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={item.icon} />
@@ -166,8 +166,8 @@ export function Sidebar() {
                                                 key={child.href}
                                                 href={child.href}
                                                 className={`block pl-12 pr-4 py-2.5 text-[14px] transition-colors ${pathname === child.href
-                                                    ? "bg-[#e5f8fd] text-gray-800 border-r-[3px] border-[#009fe3]"
-                                                    : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                                                    ? "bg-[#e5f8fd] text-green-800 border-r-[3px] border-[#8b5cf6]"
+                                                    : "text-green-500 hover:text-green-700 hover:bg-gray-50"
                                                     }`}
                                             >
                                                 {child.label}
@@ -180,8 +180,8 @@ export function Sidebar() {
                             <Link
                                 href={item.href || "/"}
                                 className={`flex items-center gap-3 px-4 py-3 text-[14px] font-medium transition-colors ${pathname === item.href
-                                    ? "bg-[#e5f8fd] text-gray-800 border-r-[3px] border-[#009fe3]"
-                                    : "text-gray-600 hover:bg-gray-50"
+                                    ? "bg-[#e5f8fd] text-green-800 border-r-[3px] border-[#8b5cf6]"
+                                    : "text-green-600 hover:bg-gray-50"
                                     }`}
                             >
                                 <svg className="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -198,17 +198,17 @@ export function Sidebar() {
                     <button
                         onClick={() => toggleMenu("Planning Production")}
                         className={`w-full flex items-center gap-3 px-4 py-3 text-[14px] font-semibold transition-colors ${isPlanningActive
-                            ? "text-[#009fe3]"
-                            : "text-gray-600 hover:bg-gray-50"
+                            ? "text-[#8b5cf6]"
+                            : "text-green-600 hover:bg-gray-50"
                             }`}
                     >
-                        <svg className={`w-5 h-5 flex-shrink-0 ${isPlanningActive ? "text-[#009fe3]" : "text-gray-400"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className={`w-5 h-5 flex-shrink-0 ${isPlanningActive ? "text-[#8b5cf6]" : "text-gray-400"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={PLANNING_SECTION.icon} />
                         </svg>
                         {!collapsed && (
                             <>
                                 <span className="flex-1 text-left truncate">{PLANNING_SECTION.label}</span>
-                                <svg className={`w-4 h-4 transition-transform ${isPlanningActive ? "text-[#009fe3]" : "text-gray-400"} ${openMenus["Planning Production"] ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className={`w-4 h-4 transition-transform ${isPlanningActive ? "text-[#8b5cf6]" : "text-gray-400"} ${openMenus["Planning Production"] ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                                 </svg>
                             </>
@@ -221,7 +221,7 @@ export function Sidebar() {
                                     key={child.href}
                                     href={child.href}
                                     className={`block pl-12 pr-4 py-[10px] text-[13px] transition-colors ${pathname === child.href
-                                        ? "bg-[#ecf9fc] text-gray-800 border-r-[3px] border-[#00add8]"
+                                        ? "bg-[#ecf9fc] text-green-800 border-r-[3px] border-[#00add8]"
                                         : "text-[#555] hover:text-[#222] hover:bg-gray-50"
                                         }`}
                                 >

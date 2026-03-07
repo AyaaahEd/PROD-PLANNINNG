@@ -31,9 +31,11 @@ public class PrintCloudApiClient {
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
 
-    public PrintCloudApiClient(PrintCloudProperties properties, ObjectMapper objectMapper) {
-        this.webClient = WebClient.builder()
+    public PrintCloudApiClient(WebClient.Builder webClientBuilder, PrintCloudProperties properties,
+            ObjectMapper objectMapper) {
+        this.webClient = webClientBuilder
                 .baseUrl(properties.getBaseUrl())
+                // .filter(logRequest())
                 .build();
         this.objectMapper = objectMapper;
     }

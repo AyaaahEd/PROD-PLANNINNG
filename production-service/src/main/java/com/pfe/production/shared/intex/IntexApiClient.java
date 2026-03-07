@@ -24,8 +24,8 @@ public class IntexApiClient {
     private final WebClient webClient;
     private final int timeoutSeconds;
 
-    public IntexApiClient(IntexProperties properties) {
-        this.webClient = WebClient.builder()
+    public IntexApiClient(WebClient.Builder webClientBuilder, IntexProperties properties) {
+        this.webClient = webClientBuilder
                 .baseUrl(properties.getUrl())
                 .build();
         this.timeoutSeconds = properties.getTimeoutSeconds();

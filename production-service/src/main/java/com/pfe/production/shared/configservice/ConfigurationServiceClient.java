@@ -23,8 +23,8 @@ public class ConfigurationServiceClient {
     private final WebClient webClient;
     private final int timeoutSeconds;
 
-    public ConfigurationServiceClient(ConfigServiceProperties properties) {
-        this.webClient = WebClient.builder()
+    public ConfigurationServiceClient(WebClient.Builder webClientBuilder, ConfigServiceProperties properties) {
+        this.webClient = webClientBuilder
                 .baseUrl(properties.getUrl())
                 .build();
         this.timeoutSeconds = properties.getTimeoutSeconds();

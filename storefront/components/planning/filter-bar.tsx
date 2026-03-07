@@ -58,7 +58,7 @@ export function FilterBar({ onAddProduct }: FilterBarProps) {
                         <input type="text" placeholder="Rechercher" className={INPUT_CLASS} />
                     </div>
                     <div className="flex items-center gap-2.5 pb-1">
-                        <span className="text-xs font-semibold text-gray-600 italic whitespace-nowrap">Only reservations</span>
+                        <span className="text-xs font-semibold text-green-600 italic whitespace-nowrap">Only reservations</span>
                         <label className="relative inline-flex items-center cursor-pointer">
                             <input
                                 type="checkbox"

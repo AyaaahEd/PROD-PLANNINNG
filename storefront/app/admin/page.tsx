@@ -51,13 +51,13 @@ export default function AdminPage() {
     return (
         <main className="flex min-h-screen flex-col items-center p-24 bg-gray-100">
             <div className="w-full max-w-6xl">
-                <h1 className="text-3xl font-bold mb-8 text-gray-800">Admin Dashboard</h1>
+                <h1 className="text-3xl font-bold mb-8 text-green-800">Admin Dashboard</h1>
 
                 <div className="bg-white rounded shadow p-6">
                     <h2 className="text-xl font-semibold mb-4">All System Orders ({orders.length})</h2>
                     <div className="overflow-x-auto">
                         <table className="min-w-full text-left text-sm">
-                            <thead className="bg-gray-50 uppercase text-gray-600 border-b">
+                            <thead className="bg-gray-50 uppercase text-green-600 border-b">
                                 <tr>
                                     <th className="px-6 py-3">Order ID</th>
                                     <th className="px-6 py-3">User</th>
@@ -76,7 +76,7 @@ export default function AdminPage() {
                                         <td className="px-6 py-4">${order.totalAmount}</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-2 py-1 rounded text-xs font-bold ${order.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                                                order.status === 'COMPLETED' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                                order.status === 'COMPLETED' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-green-800'
                                                 }`}>
                                                 {order.status}
                                             </span>

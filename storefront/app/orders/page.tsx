@@ -37,7 +37,7 @@ export default function OrderHistoryPage() {
                 <h1 className="text-3xl font-bold mb-8">My Orders</h1>
 
                 {orders.length === 0 ? (
-                    <div className="bg-white p-8 rounded shadow text-center text-gray-500">
+                    <div className="bg-white p-8 rounded shadow text-center text-green-500">
                         You haven't placed any orders yet.
                     </div>
                 ) : (
@@ -46,12 +46,12 @@ export default function OrderHistoryPage() {
                             <div key={order.id} className="bg-white p-6 rounded shadow border-l-4 border-blue-500">
                                 <div className="flex justify-between items-start mb-4">
                                     <div>
-                                        <span className="text-sm text-gray-500">Order ID: {order.id}</span>
-                                        <div className="text-sm text-gray-500">{new Date(order.createdAt).toLocaleString()}</div>
+                                        <span className="text-sm text-green-500">Order ID: {order.id}</span>
+                                        <div className="text-sm text-green-500">{new Date(order.createdAt).toLocaleString()}</div>
                                     </div>
                                     <div className="text-right">
                                         <span className={`px-2 py-1 rounded text-sm font-bold ${order.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                                                order.status === 'COMPLETED' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                                order.status === 'COMPLETED' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-green-800'
                                             }`}>
                                             {order.status}
                                         </span>

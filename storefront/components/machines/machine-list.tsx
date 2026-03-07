@@ -65,10 +65,10 @@ export function MachineList() {
         <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)] bg-[#f8f9fb] flex flex-col p-8">
             {/* Header */}
             <div className="flex items-center justify-between mb-8">
-                <h1 className="text-[26px] font-semibold text-gray-800">Machines</h1>
+                <h1 className="text-[26px] font-semibold text-green-800">Machines</h1>
                 <button
                     onClick={openAddModal}
-                    className="flex items-center gap-2 bg-[#009fe3] hover:bg-[#008ecc] text-white px-5 py-2.5 rounded text-sm font-medium transition-colors shadow-sm"
+                    className="flex items-center gap-2 bg-[#8b5cf6] hover:bg-[#008ecc] text-white px-5 py-2.5 rounded text-sm font-medium transition-colors shadow-sm"
                 >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     Ajouter une nouvelle machine
@@ -79,7 +79,7 @@ export function MachineList() {
             <div className="bg-white border border-gray-200 shadow-sm flex flex-col mb-4">
                 {/* Results count */}
                 <div className="px-6 py-4 border-b border-gray-100">
-                    <p className="text-[15px] text-gray-600 font-medium">
+                    <p className="text-[15px] text-green-600 font-medium">
                         {loading ? "Chargement..." : `${machines.length} résultat (s) trouvé (s)`}
                     </p>
                 </div>
@@ -95,26 +95,26 @@ export function MachineList() {
                 <div className="p-6">
                     {loading ? (
                         <div className="flex items-center justify-center py-16">
-                            <div className="w-8 h-8 border-4 border-[#009fe3] border-t-transparent rounded-full animate-spin" />
+                            <div className="w-8 h-8 border-4 border-[#8b5cf6] border-t-transparent rounded-full animate-spin" />
                         </div>
                     ) : (
                         <div className="border border-gray-100 rounded bg-white overflow-hidden">
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="bg-gray-50/50 border-b border-gray-100">
-                                        <th className="text-left py-4 px-6 font-semibold text-gray-600 w-[25%]">Nom</th>
-                                        <th className="text-center py-4 px-6 font-semibold text-gray-600 w-[20%]">Date de création</th>
-                                        <th className="text-center py-4 px-6 font-semibold text-gray-600 w-[20%]">Emplacement</th>
-                                        <th className="text-center py-4 px-6 font-semibold text-gray-600 w-[15%]">Status</th>
-                                        <th className="text-center py-4 px-6 font-semibold text-gray-600 w-[20%]">Action</th>
+                                        <th className="text-left py-4 px-6 font-semibold text-green-600 w-[25%]">Nom</th>
+                                        <th className="text-center py-4 px-6 font-semibold text-green-600 w-[20%]">Date de création</th>
+                                        <th className="text-center py-4 px-6 font-semibold text-green-600 w-[20%]">Emplacement</th>
+                                        <th className="text-center py-4 px-6 font-semibold text-green-600 w-[15%]">Status</th>
+                                        <th className="text-center py-4 px-6 font-semibold text-green-600 w-[20%]">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {machines.map((machine, index) => (
                                         <tr key={machine.machineId || index} className="border-b border-gray-50 hover:bg-gray-50 transition-colors last:border-0">
-                                            <td className="py-4 px-6 text-gray-700">{machine.name}</td>
-                                            <td className="py-4 px-6 text-center text-gray-600">07/10/2020</td>
-                                            <td className="py-4 px-6 text-center text-gray-600">{machine.location || "Interne"}</td>
+                                            <td className="py-4 px-6 text-green-700">{machine.name}</td>
+                                            <td className="py-4 px-6 text-center text-green-600">07/10/2020</td>
+                                            <td className="py-4 px-6 text-center text-green-600">{machine.location || "Interne"}</td>
                                             <td className="py-4 px-6 text-center">
                                                 {/* Status Check Icon */}
                                                 <svg className="w-5 h-5 text-[#22a835] mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -124,7 +124,7 @@ export function MachineList() {
                                                     {/* Edit Pencil Icon */}
                                                     <button
                                                         onClick={() => openEditModal(machine)}
-                                                        className="text-[#009fe3] hover:text-blue-700 transition-colors"
+                                                        className="text-[#8b5cf6] hover:text-blue-700 transition-colors"
                                                         title="Modifier"
                                                     >
                                                         <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
@@ -146,7 +146,7 @@ export function MachineList() {
                                     ))}
                                     {machines.length === 0 && !loading && !error && (
                                         <tr>
-                                            <td colSpan={5} className="py-8 text-center text-gray-500">
+                                            <td colSpan={5} className="py-8 text-center text-green-500">
                                                 Aucune machine trouvée.
                                             </td>
                                         </tr>

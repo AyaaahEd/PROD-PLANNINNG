@@ -18,7 +18,7 @@ const STATUS_CONFIG: Record<PlanningEntry["status"], { bg: string; border: strin
     planned: { bg: "bg-amber-50", border: "border-amber-300", text: "text-amber-700", dot: "bg-amber-400", label: "Planifié" },
     in_progress: { bg: "bg-blue-50", border: "border-blue-300", text: "text-blue-700", dot: "bg-blue-400", label: "En cours" },
     completed: { bg: "bg-emerald-50", border: "border-emerald-300", text: "text-emerald-700", dot: "bg-emerald-400", label: "Terminé" },
-    cancelled: { bg: "bg-gray-50", border: "border-gray-300", text: "text-gray-500", dot: "bg-gray-400", label: "Annulé" },
+    cancelled: { bg: "bg-gray-50", border: "border-gray-300", text: "text-green-500", dot: "bg-gray-400", label: "Annulé" },
 };
 
 const DAYS_FR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -84,7 +84,7 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                     {/* Column Headers */}
                     <div className="flex border-b border-gray-300 sticky top-0 z-20">
                         {/* Machine Column Header */}
-                        <div className="w-44 min-w-[11rem] px-4 py-3 font-bold text-sm text-gray-800 bg-gray-50 border-r border-gray-300 sticky left-0 z-30">
+                        <div className="w-44 min-w-[11rem] px-4 py-3 font-bold text-sm text-green-800 bg-gray-50 border-r border-gray-300 sticky left-0 z-30">
                             Machines
                         </div>
                         {/* Time/Date Column Headers */}
@@ -95,7 +95,7 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                                     key={col.key}
                                     className={`flex-1 min-w-[50px] px-1 py-3 text-center border-r border-gray-200 ${isCurrentDay ? "bg-blue-50" : "bg-gray-50"}`}
                                 >
-                                    <div className={`text-xs font-bold ${isCurrentDay ? "text-blue-600" : "text-gray-600"}`}>
+                                    <div className={`text-xs font-bold ${isCurrentDay ? "text-blue-600" : "text-green-600"}`}>
                                         {col.label}
                                     </div>
                                     {col.sublabel && (
@@ -113,7 +113,7 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                         <div key={machine.machineId} className="flex border-b border-gray-100 hover:bg-gray-50/50 transition-colors">
                             {/* Machine Name */}
                             <div className="w-44 min-w-[11rem] px-4 py-3 border-r border-gray-300 bg-white sticky left-0 z-10 flex items-center">
-                                <span className="text-sm font-medium text-gray-800">{machine.name}</span>
+                                <span className="text-sm font-medium text-green-800">{machine.name}</span>
                             </div>
 
                             {/* Timeline Cells */}
@@ -173,7 +173,7 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                             <svg className="w-12 h-12 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                             </svg>
-                            <p className="text-gray-500 font-semibold">Aucune machine configurée</p>
+                            <p className="text-green-500 font-semibold">Aucune machine configurée</p>
                             <p className="text-gray-400 text-sm mt-1">Allez dans la page Machines pour en ajouter.</p>
                         </div>
                     )}
