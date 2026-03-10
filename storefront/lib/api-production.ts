@@ -15,6 +15,153 @@ export interface CreateFormRequest {
     description?: string;
 }
 
+export interface FormVersion {
+    id: string;
+    formId: string;
+    version: number;
+    state: "DRAFT" | "ACTIVE" | "ARCHIVED";
+    planningFile?: any; // planning info from metaboard
+    stepTracking?: any[];
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface CreateFormVersionRequest {
+    formId: string;
+    metaboardXml?: string; 
+}
+
+// ─── OrderItem Types ──────────────────────────────────────────
+export type OrderItemState = "WAITING_FOR_MANUFACTURING" | "PLANNED" | "IN_PROGRESS" | "DONE";
+export type ReprintStatus = "NEW" | "WAITING_FOR_METABOARD" | "PROCESSED" | "IGNORED";
+
+export interface FileMeta {
+    path?: string;
+    url?: string;
+}
+
+export interface ConfigurationProperty {
+    type?: string;
+    code?: string;
+    label?: string;
+}
+
+export interface OrderItem {
+    id: string;
+    itemId: string;
+    orderNumber: string;
+    state: OrderItemState;
+    thumbnail?: FileMeta;
+    steps?: any[];
+    formIds?: string[];
+    reprint?: boolean;
+    reprintState?: any;
+    reprintStatus?: ReprintStatus;
+    promiseAvailableDate?: string;
+    configurationProperties?: ConfigurationProperty[];
+    closed?: boolean;
+    createdBy?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+// NOTE: This usually maps to CreateOrderItemRequest but the backend signature might differ
+export interface CreateOrderItemRequest {
+    itemId: string;
+    orderNumber: string;
+    quantity: number;
+    exactQuantity?: boolean;
+    errorTolerance?: number;
+}
+
+// ─── Form API ─────────────────────────────────────────────────
+export async function fetchForms(): Promise<Form[]> {
+    const res = await fetch(`${API_URL}/forms`);
+    if (!res.ok) throw new Error("Failed to fetch forms");
+    return res.json();
+}
+
+export async function fetchFormById(id: string): Promise<Form> {
+    const res = await fetch(`${API_URL}/forms/${id}`);
+    if (!res.ok) throw new Error("Failed to fetch form");
+    return res.json();
+}
+
+export async function createForm(request: CreateFormRequest): Promise<Form> {
+    const res = await fetch(`${API_URL}/forms`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) throw new Error("Failed to create form");
+    return res.json();
+}
+
+export async function updateForm(id: string, form: Partial<Form>): Promise<Form> {
+    const res = await fetch(`${API_URL}/forms/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+    });
+    if (!res.ok) throw new Error("Failed to update form");
+    return res.json();
+}
+
+export async function deleteForm(id: string): Promise<void> {
+    const res = await fetch(`${API_URL}/forms/${id}`, {
+        method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Failed to delete form");
+}
+
+// ─── FormVersion API ──────────────────────────────────────────
+export async function fetchFormVersions(formId: string): Promise<FormVersion[]> {
+    const res = await fetch(`${API_URL}/form-versions/form/${formId}`);
+    if (!res.ok) {
+        if(res.status === 404) return [];
+        throw new Error("Failed to fetch form versions");
+    }
+    return res.json();
+}
+
+export async function createFormVersion(request: CreateFormVersionRequest): Promise<FormVersion> {
+    const res = await fetch(`${API_URL}/form-versions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) throw new Error("Failed to create form version");
+    return res.json();
+}
+
+// ─── OrderItem API ────────────────────────────────────────────
+export async function fetchOrderItems(): Promise<OrderItem[]> {
+    const res = await fetch(`${API_URL}/order-items`);
+    if (!res.ok) throw new Error("Failed to fetch order items");
+    return res.json();
+}
+
+export async function createOrderItem(request: CreateOrderItemRequest): Promise<OrderItem> {
+    const res = await fetch(`${API_URL}/order-items`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) throw new Error("Failed to create order item");
+    return res.json();
+}
+
+export async function updateOrderItemState(id: string, state: OrderItemState): Promise<OrderItem> {
+    const res = await fetch(`${API_URL}/order-items/${id}/state`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ state }),
+    });
+    if (!res.ok) throw new Error("Failed to update order item state");
+    return res.json();
+}
+
+
 // ─── Job Types ────────────────────────────────────────────────
 export type JobState = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "FAILED" | "CANCELLED";
 export type StepState = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
@@ -72,27 +219,8 @@ export interface PlanningEntry {
     createdAt: string;
 }
 
-// ─── Form API ─────────────────────────────────────────────────
-export async function fetchForms(): Promise<Form[]> {
-    const res = await fetch(`${API_URL}/forms`);
-    if (!res.ok) throw new Error("Failed to fetch forms");
-    return res.json();
-}
-
-export async function createForm(request: CreateFormRequest): Promise<Form> {
-    const res = await fetch(`${API_URL}/forms`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request),
-    });
-    if (!res.ok) throw new Error("Failed to create form");
-    return res.json();
-}
-
 // ─── Job API ──────────────────────────────────────────────────
 export async function fetchJobs(): Promise<Job[]> {
-    // The backend doesn't have a "get all jobs" endpoint yet,
-    // so we'll return an empty array as fallback
     try {
         const res = await fetch(`${API_URL}/jobs`);
         if (!res.ok) return [];
@@ -148,3 +276,4 @@ export function deletePlanningEntry(id: string): void {
     const entries = getPlanningEntries().filter((e) => e.id !== id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 }
+

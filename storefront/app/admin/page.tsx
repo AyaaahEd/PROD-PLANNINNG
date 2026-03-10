@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../../lib/auth-context";
-import { fetchAllOrders, updateOrderStatus } from "../../lib/api";
+import { fetchOrderItems, updateOrderItemState, OrderItem, OrderItemState } from "../../lib/api-production";
 import { useRouter } from "next/navigation";
 
 export default function AdminPage() {
     const { user } = useAuth();
-    const [orders, setOrders] = useState<any[]>([]);
+    const [orders, setOrders] = useState<OrderItem[]>([]);
     const [loading, setLoading] = useState(true);
     const router = useRouter();
 
     const refreshOrders = () => {
-        fetchAllOrders()
+        fetchOrderItems()
             .then((data) => {
                 setOrders(data);
                 setLoading(false);
@@ -37,7 +37,7 @@ export default function AdminPage() {
     const handleStatusChange = async (orderId: string, newStatus: string) => {
         if (confirm(`Update order ${orderId} to ${newStatus}?`)) {
             try {
-                await updateOrderStatus(orderId, newStatus);
+                await updateOrderItemState(orderId, newStatus as OrderItemState);
                 refreshOrders();
             } catch (error) {
                 console.error("Failed to update status", error);
@@ -59,10 +59,9 @@ export default function AdminPage() {
                         <table className="min-w-full text-left text-sm">
                             <thead className="bg-gray-50 uppercase text-green-600 border-b">
                                 <tr>
-                                    <th className="px-6 py-3">Order ID</th>
-                                    <th className="px-6 py-3">User</th>
-                                    <th className="px-6 py-3">Date</th>
-                                    <th className="px-6 py-3">Total</th>
+                                    <th className="px-6 py-3">Order ID / Item</th>
+                                    <th className="px-6 py-3">Creation Date</th>
+                                    <th className="px-6 py-3">Forms</th>
                                     <th className="px-6 py-3">Status</th>
                                     <th className="px-6 py-3">Actions</th>
                                 </tr>
@@ -70,29 +69,26 @@ export default function AdminPage() {
                             <tbody className="divide-y divide-gray-200">
                                 {orders.map((order) => (
                                     <tr key={order.id} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 font-mono">{order.id.substring(0, 8)}...</td>
-                                        <td className="px-6 py-4">{order.userId}</td>
-                                        <td className="px-6 py-4">{new Date(order.createdAt).toLocaleDateString()}</td>
-                                        <td className="px-6 py-4">${order.totalAmount}</td>
+                                        <td className="px-6 py-4 font-mono">{order.orderNumber} / {order.itemId}</td>
+                                        <td className="px-6 py-4">{order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "-"}</td>
+                                        <td className="px-6 py-4">{order.formIds?.join(", ")}</td>
                                         <td className="px-6 py-4">
-                                            <span className={`px-2 py-1 rounded text-xs font-bold ${order.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                                                order.status === 'COMPLETED' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-green-800'
+                                            <span className={`px-2 py-1 rounded text-xs font-bold ${order.state === 'WAITING_FOR_MANUFACTURING' ? 'bg-blue-100 text-blue-800' :
+                                                order.state === 'DONE' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-green-800'
                                                 }`}>
-                                                {order.status}
+                                                {order.state}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4">
                                             <select
-                                                value={order.status}
+                                                value={order.state}
                                                 onChange={(e) => handleStatusChange(order.id, e.target.value)}
                                                 className="border border-gray-300 rounded px-2 py-1 text-xs"
                                             >
-                                                <option value="PENDING">PENDING</option>
-                                                <option value="QUEUED">QUEUED</option>
-                                                <option value="PRODUCTION">PRODUCTION</option>
-                                                <option value="SHIPPED">SHIPPED</option>
-                                                <option value="COMPLETED">COMPLETED</option>
-                                                <option value="CANCELLED">CANCELLED</option>
+                                                <option value="WAITING_FOR_MANUFACTURING">WAITING_FOR_MANUFACTURING</option>
+                                                <option value="PLANNED">PLANNED</option>
+                                                <option value="IN_PROGRESS">IN_PROGRESS</option>
+                                                <option value="DONE">DONE</option>
                                             </select>
                                         </td>
                                     </tr>

@@ -1,10 +1,49 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { Form, fetchForms, deleteForm } from "../../lib/api-production";
+import { FormModal } from "../../components/forms/form-modal";
 
 export default function FormsPage() {
     const [reprint, setReprint] = useState(false);
+    const [forms, setForms] = useState<Form[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedForm, setSelectedForm] = useState<Form | null>(null);
+
+    const loadForms = async () => {
+        try {
+            setLoading(true);
+            const data = await fetchForms();
+            setForms(data);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadForms();
+    }, []);
+
+    const handleCreate = () => {
+        setSelectedForm(null);
+        setIsModalOpen(true);
+    };
+
+    const handleEdit = (form: Form) => {
+        setSelectedForm(form);
+        setIsModalOpen(true);
+    };
+
+    const handleDelete = async (id: string) => {
+        if (confirm("Êtes-vous sûr de vouloir supprimer ce formulaire ?")) {
+            await deleteForm(id);
+            loadForms();
+        }
+    };
 
     return (
         <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)] bg-gray-50 flex flex-col">
@@ -19,6 +58,12 @@ export default function FormsPage() {
                     <span className="text-blue-600 font-medium">Forms</span>
                 </div>
                 <h1 className="text-xl font-bold text-green-800">Forms</h1>
+                <button
+                    onClick={handleCreate}
+                    className="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded shadow-sm text-sm font-medium transition-colors"
+                >
+                    + Add Form
+                </button>
             </div>
 
             <div className="p-6 flex-1 flex flex-col gap-6">
@@ -172,18 +217,62 @@ export default function FormsPage() {
                     </div>
 
                     <div className="flex-1 overflow-auto bg-gray-50/50">
-                        {/* Table empty state - waiting for data implementation */}
-                        <div className="h-full flex items-center justify-center p-8">
-                            <div className="text-center text-gray-400">
-                                <svg className="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                                <p className="text-sm">Les résultats s'afficheront ici</p>
+                        {loading ? (
+                            <div className="h-full flex items-center justify-center p-8 text-gray-400">Loading forms...</div>
+                        ) : forms.length === 0 ? (
+                            <div className="h-full flex items-center justify-center p-8">
+                                <div className="text-center text-gray-400">
+                                    <svg className="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <p className="text-sm">Aucun formulaire trouvé</p>
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="bg-gray-100 text-gray-600 text-sm border-b">
+                                        <th className="py-3 px-6 font-semibold">Numéro (ID)</th>
+                                        <th className="py-3 px-6 font-semibold">Nom</th>
+                                        <th className="py-3 px-6 font-semibold">Description</th>
+                                        <th className="py-3 px-6 font-semibold text-center">Créé le</th>
+                                        <th className="py-3 px-6 font-semibold text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {forms.map((form) => (
+                                        <tr key={form.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors last:border-0">
+                                            <td className="py-4 px-6 text-green-700 font-medium">{form.formNumber}</td>
+                                            <td className="py-4 px-6 text-gray-800">{form.name}</td>
+                                            <td className="py-4 px-6 text-gray-600">{form.description || "-"}</td>
+                                            <td className="py-4 px-6 text-center text-gray-500">
+                                                {form.createdAt ? new Date(form.createdAt).toLocaleDateString() : "-"}
+                                            </td>
+                                            <td className="py-4 px-6 text-center">
+                                                <div className="flex items-center justify-center gap-4">
+                                                    <button onClick={() => handleEdit(form)} className="text-[#8b5cf6] hover:text-blue-700 transition-colors" title="Modifier">
+                                                        <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                                                    </button>
+                                                    <button onClick={() => handleDelete(form.id)} className="text-red-500 hover:text-red-700 transition-colors" title="Supprimer">
+                                                        <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
                     </div>
                 </div>
             </div>
+
+            <FormModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onSave={loadForms}
+                form={selectedForm}
+            />
         </div>
     );
 }
