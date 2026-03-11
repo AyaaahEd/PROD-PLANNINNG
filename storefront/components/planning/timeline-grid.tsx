@@ -110,7 +110,7 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
 
                     {/* Machine Rows */}
                     {machines.map((machine) => (
-                        <div key={machine.machineId} className="flex border-b border-gray-100 hover:bg-gray-50/50 transition-colors">
+                        <div key={machine.id} className="flex border-b border-gray-100 hover:bg-gray-50/50 transition-colors">
                             {/* Machine Name */}
                             <div className="w-44 min-w-[11rem] px-4 py-3 border-r border-gray-300 bg-white sticky left-0 z-10 flex items-center">
                                 <span className="text-sm font-medium text-green-800">{machine.name}</span>
@@ -118,7 +118,7 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
 
                             {/* Timeline Cells */}
                             {columns.map((col) => {
-                                const cellEntries = getEntriesForMachineAndColumn(machine.machineId, col.key);
+                                const cellEntries = getEntriesForMachineAndColumn(machine.id, col.key);
                                 const isCurrentDay = col.key === today;
                                 return (
                                     <div

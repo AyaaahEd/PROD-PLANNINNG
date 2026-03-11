@@ -1,54 +1,130 @@
 const API_URL = "http://localhost:8084/api/production/machines";
 
-export interface Machine {
-    machineId: string;
-    name: string;
-    location: string;
-    status: string; // 'AVAILABLE', 'MAINTENANCE', 'BUSY', 'ERROR'
-    capabilities: string[];
+// ─── Enums ────────────────────────────────────────────────────────────────────
+export type MachineStatus = "OPERATIONAL" | "MAINTENANCE" | "OFFLINE";
+export type MachineProcessing = "PRINTING" | "CUTTING" | "COATING" | "SEWING" | "PACKAGING";
+export type SpeedType = "SQUARE_METER_RANGE" | "PIECES_RANGE" | "METER" | "METER_CIRCUMFERENCE";
+
+// ─── Nested Types ─────────────────────────────────────────────────────────────
+export interface MachineSetup {
+    setupTime?: number;
+    unit?: string; // "Minutes"
 }
 
+export interface MachineSpeed {
+    qualityCode: string;
+    speed: number;
+    unit?: string; // "m/h", "units/h"
+    speedType: SpeedType;
+    efficiency?: number; // 0.0–1.0
+    range?: number;
+}
+
+export interface RegularWorkTime {
+    dayOfWeek: string; // "MONDAY", "TUESDAY", etc.
+    startTime: string; // "HH:mm"
+    endTime: string;   // "HH:mm"
+}
+
+export interface OtherWorkTime {
+    date: string;      // ISO date string
+    type: string;      // "HOLIDAY" | "OVERTIME" | "MAINTENANCE"
+    startTime: string;
+    endTime: string;
+}
+
+export interface MachineWorkTimes {
+    regular?: RegularWorkTime[];
+    other?: OtherWorkTime[];
+}
+
+export interface MachineReservation {
+    id?: string;
+    startDate: string;
+    endDate: string;
+    reason?: string;
+    createdBy?: string;
+}
+
+// ─── Main Types ───────────────────────────────────────────────────────────────
+export interface Machine {
+    id: string;
+    name: string;
+    status?: MachineStatus;
+    location?: string;
+    processing?: MachineProcessing;
+    setup?: MachineSetup;
+    speeds?: MachineSpeed[];
+    workTimes?: MachineWorkTimes;
+    reservations?: MachineReservation[];
+    createdBy?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface CreateMachineRequest {
+    name: string;
+    location?: string;
+    processing: MachineProcessing;
+    setup?: MachineSetup;
+    speeds?: MachineSpeed[];
+    workTimes?: MachineWorkTimes;
+}
+
+// ─── API Functions ─────────────────────────────────────────────────────────────
 export async function fetchMachines(): Promise<Machine[]> {
     const res = await fetch(API_URL);
-    if (!res.ok) {
-        throw new Error("Failed to fetch machines");
-    }
+    if (!res.ok) throw new Error("Failed to fetch machines");
     return res.json();
 }
 
-export async function createMachine(machine: Omit<Machine, "machineId">): Promise<Machine> {
+export async function fetchMachineById(id: string): Promise<Machine> {
+    const res = await fetch(`${API_URL}/${id}`);
+    if (!res.ok) throw new Error("Failed to fetch machine");
+    return res.json();
+}
+
+export async function createMachine(machine: CreateMachineRequest): Promise<Machine> {
     const res = await fetch(API_URL, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(machine),
     });
-    if (!res.ok) {
-        throw new Error("Failed to create machine");
-    }
+    if (!res.ok) throw new Error("Failed to create machine");
     return res.json();
 }
 
-export async function updateMachine(machineId: string, machine: Partial<Machine>): Promise<Machine> {
-    const res = await fetch(`${API_URL}/${machineId}`, {
+export async function updateMachine(id: string, machine: CreateMachineRequest): Promise<Machine> {
+    const res = await fetch(`${API_URL}/${id}`, {
         method: "PUT",
-        headers: {
-            "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(machine),
     });
-    if (!res.ok) {
-        throw new Error("Failed to update machine");
-    }
+    if (!res.ok) throw new Error("Failed to update machine");
     return res.json();
 }
 
-export async function deleteMachine(machineId: string): Promise<void> {
-    const res = await fetch(`${API_URL}/${machineId}`, {
-        method: "DELETE",
+export async function updateMachineSchedule(id: string, workTimes: MachineWorkTimes): Promise<Machine> {
+    const res = await fetch(`${API_URL}/${id}/schedule`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(workTimes),
     });
-    if (!res.ok) {
-        throw new Error("Failed to delete machine");
-    }
+    if (!res.ok) throw new Error("Failed to update machine schedule");
+    return res.json();
+}
+
+export async function addReservation(id: string, reservation: MachineReservation): Promise<Machine> {
+    const res = await fetch(`${API_URL}/${id}/reservations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(reservation),
+    });
+    if (!res.ok) throw new Error("Failed to add reservation");
+    return res.json();
+}
+
+export async function deleteMachine(id: string): Promise<void> {
+    const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error("Failed to delete machine");
 }

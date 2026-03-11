@@ -39,7 +39,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
 
         setSaving(true);
         try {
-            const selectedMachine = machines.find((m) => m.machineId === machineId);
+            const selectedMachine = machines.find((m) => m.id === machineId);
             const entry = savePlanningEntry({
                 productName: productName.trim(),
                 quantity,
@@ -132,8 +132,8 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                             >
                                 <option value="">Sélectionner...</option>
                                 {machines.map((m) => (
-                                    <option key={m.machineId} value={m.machineId}>
-                                        {m.name} ({m.status})
+                                    <option key={m.id} value={m.id}>
+                                        {m.name} {m.status ? `(${m.status})` : ""}
                                     </option>
                                 ))}
                             </select>
