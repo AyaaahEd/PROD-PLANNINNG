@@ -10,6 +10,7 @@ import {
     requestReprint,
 } from "../../lib/api-production";
 import { OrderItemModal } from "../../components/forms/order-item-modal";
+import { useAuth } from "../../lib/auth-context";
 
 const STATE_LABELS: Record<OrderItemState, string> = {
     WAITING_FOR_MANUFACTURING: "En attente",
@@ -35,6 +36,7 @@ export default function OrderItemsPage() {
     const [reprintDialogId, setReprintDialogId] = useState<string | null>(null);
     const [reprintReason, setReprintReason] = useState("Problème de qualité");
     const [reprintLoading, setReprintLoading] = useState(false);
+    const { isAuthenticated } = useAuth();
 
     // Filters
     const [filterItemId, setFilterItemId] = useState("");
@@ -44,6 +46,7 @@ export default function OrderItemsPage() {
     const [sortOrder, setSortOrder] = useState("date_desc");
 
     const loadItems = async () => {
+        if (!isAuthenticated) return;
         try {
             setLoading(true);
             const data = await fetchOrderItems();
@@ -56,8 +59,10 @@ export default function OrderItemsPage() {
     };
 
     useEffect(() => {
-        loadItems();
-    }, []);
+        if (isAuthenticated) {
+            loadItems();
+        }
+    }, [isAuthenticated]);
 
     const handleView = (item: OrderItem) => {
         setSelectedItem(item);

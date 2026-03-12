@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Form, fetchForms, deleteForm, FormState } from "../../lib/api-production";
 import { FormModal } from "../../components/forms/form-modal";
+import { useAuth } from "../../lib/auth-context";
 
 const STATE_LABELS: Record<FormState, string> = {
     WAITING_FOR_MANUFACTURING: "En attente",
@@ -25,6 +26,7 @@ export default function FormsPage() {
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedForm, setSelectedForm] = useState<Form | null>(null);
+    const { isAuthenticated } = useAuth();
 
     // Filter state
     const [filterFormNumber, setFilterFormNumber] = useState("");
@@ -33,6 +35,7 @@ export default function FormsPage() {
     const [sortOrder, setSortOrder] = useState("date_desc");
 
     const loadForms = async () => {
+        if (!isAuthenticated) return;
         try {
             setLoading(true);
             const data = await fetchForms();
@@ -45,8 +48,10 @@ export default function FormsPage() {
     };
 
     useEffect(() => {
-        loadForms();
-    }, []);
+        if (isAuthenticated) {
+            loadForms();
+        }
+    }, [isAuthenticated]);
 
     const handleCreate = () => {
         setSelectedForm(null);
