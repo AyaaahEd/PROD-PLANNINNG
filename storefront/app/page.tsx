@@ -90,7 +90,7 @@ function MonthlyChart({ data }: { data: { month: string; value: number }[] }) {
       {data.map((d, i) => (
         <div key={i} className="flex-1 flex flex-col items-center gap-1">
           <div className="w-full bg-emerald-500 rounded-t transition-all" style={{ height: `${(d.value / max) * 100}%`, minHeight: 4 }} />
-          <span className="text-[10px] text-black">{d.month}</span>
+          <span className="text-[10px] text-green-500">{d.month}</span>
         </div>
       ))}
     </div>
@@ -100,7 +100,7 @@ function MonthlyChart({ data }: { data: { month: string; value: number }[] }) {
 const STATUS_BADGE: Record<string, string> = {
   "Nouveau": "bg-blue-100 text-blue-700",
   "En cours": "bg-amber-100 text-amber-700",
-  "Expédié": "bg-black text-black",
+  "Expédié": "bg-green-100 text-green-700",
 };
 
 export default function DashboardPage() {
@@ -131,7 +131,7 @@ export default function DashboardPage() {
     <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)] bg-gray-50">
       {/* Title */}
       <div className="px-6 pt-6 pb-4">
-        <h1 className="text-2xl font-bold text-black">Dashboard</h1>
+        <h1 className="text-2xl font-bold text-green-800">Dashboard</h1>
       </div>
 
       <div className="px-6 pb-6">
@@ -145,11 +145,11 @@ export default function DashboardPage() {
                   {user ? user.username.charAt(0).toUpperCase() : "H"}
                 </span>
               </div>
-              <p className="text-sm text-black">Bonjour</p>
-              <p className="text-lg font-bold text-black">{user?.username || "hiba"}</p>
-              <div className="mt-3 text-sm text-black">
+              <p className="text-sm text-green-500">Bonjour</p>
+              <p className="text-lg font-bold text-green-800">{user?.username || "hiba"}</p>
+              <div className="mt-3 text-sm text-green-500">
                 <p>Groupe d&apos;utilisateurs</p>
-                <p className="font-bold text-black">Super Admin</p>
+                <p className="font-bold text-green-800">Super Admin</p>
               </div>
               <button className="mt-4 text-sm text-sky-600 hover:text-sky-800 flex items-center gap-1 mx-auto">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -162,7 +162,7 @@ export default function DashboardPage() {
           <div className="col-span-9">
             <div className="bg-white rounded border border-gray-200 p-5">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-black">Chiffre d&apos;affaires</h2>
+                <h2 className="text-lg font-bold text-green-800">Chiffre d&apos;affaires</h2>
                 <div className="flex items-center gap-3">
                   {/* Day / Week / Month tabs */}
                   <div className="flex items-center gap-0">
@@ -173,7 +173,7 @@ export default function DashboardPage() {
                         className={`px-4 py-1.5 text-sm font-medium border border-gray-300 transition-colors ${idx === 0 ? "rounded-l" : idx === 2 ? "rounded-r" : ""
                           } ${idx > 0 ? "border-l-0" : ""} ${caView === mode
                             ? "bg-sky-500 text-white border-sky-500"
-                            : "bg-white text-black hover:bg-gray-50"
+                            : "bg-white text-green-600 hover:bg-gray-50"
                           }`}
                       >
                         {label}
@@ -187,14 +187,14 @@ export default function DashboardPage() {
                       <div className="w-9 h-5 bg-gray-300 rounded-full peer-checked:bg-sky-500 transition-colors" />
                       <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />
                     </div>
-                    <span className="text-sm text-black">Comparer à l&apos;année</span>
+                    <span className="text-sm text-green-600">Comparer à l&apos;année</span>
                   </label>
                 </div>
               </div>
               {/* Chart */}
               <LineChart data={DAYS_OF_WEEK} />
-              <div className="mt-3 text-right text-sm text-black">
-                Total: <span className="font-bold text-black">{totalCA.toFixed(2).replace(".", ",")} €</span>
+              <div className="mt-3 text-right text-sm text-green-500">
+                Total: <span className="font-bold text-green-800">{totalCA.toFixed(2).replace(".", ",")} €</span>
               </div>
             </div>
           </div>
@@ -204,13 +204,13 @@ export default function DashboardPage() {
           {/* En attente de paiement */}
           <div className="col-span-4">
             <div className="bg-white rounded border border-gray-200 p-5 h-full">
-              <h2 className="text-lg font-bold text-black mb-4">En attente de paiement</h2>
+              <h2 className="text-lg font-bold text-green-800 mb-4">En attente de paiement</h2>
               <div className="flex flex-col items-center justify-center py-8">
                 <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mb-3">
                   <svg className="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 </div>
-                <p className="text-3xl font-bold text-black">{pendingPayments}</p>
-                <p className="text-sm text-black mt-1">factures en attente</p>
+                <p className="text-3xl font-bold text-green-800">{pendingPayments}</p>
+                <p className="text-sm text-green-500 mt-1">factures en attente</p>
                 <p className="text-lg font-bold text-amber-600 mt-2">{pendingAmount}</p>
               </div>
             </div>
@@ -219,7 +219,7 @@ export default function DashboardPage() {
           {/* Ventes par mois */}
           <div className="col-span-8">
             <div className="bg-white rounded border border-gray-200 p-5">
-              <h2 className="text-lg font-bold text-black mb-4">Ventes par mois</h2>
+              <h2 className="text-lg font-bold text-green-800 mb-4">Ventes par mois</h2>
               <MonthlyChart data={MONTHLY_SALES} />
             </div>
           </div>
@@ -227,7 +227,7 @@ export default function DashboardPage() {
           {/* Nouvelles commandes */}
           <div className="col-span-7">
             <div className="bg-white rounded border border-gray-200 p-5">
-              <h2 className="text-lg font-bold text-black mb-4">Nouvelles commandes</h2>
+              <h2 className="text-lg font-bold text-green-800 mb-4">Nouvelles commandes</h2>
               <div className="overflow-x-auto text-center text-gray-400 py-8 text-sm">
                 Aucune nouvelle commande.
               </div>
@@ -237,7 +237,7 @@ export default function DashboardPage() {
           {/* Nouveaux clients */}
           <div className="col-span-5">
             <div className="bg-white rounded border border-gray-200 p-5">
-              <h2 className="text-lg font-bold text-black mb-4">Nouveaux clients</h2>
+              <h2 className="text-lg font-bold text-green-800 mb-4">Nouveaux clients</h2>
               <div className="overflow-x-auto text-center text-gray-400 py-8 text-sm">
                 Aucun nouveau client.
               </div>

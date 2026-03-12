@@ -201,14 +201,14 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                             onClick={() => setActiveTab(idx)}
                             className={`py-3 px-3 text-sm font-medium border-b-2 transition-colors mr-1 whitespace-nowrap ${
                                 activeTab === idx
-                                    ? "border-black text-black"
+                                    ? "border-green-500 text-green-600"
                                     : "border-transparent text-gray-500 hover:text-gray-700"
                             }`}
                         >
                             <span
                                 className={`mr-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full text-xs ${
                                     activeTab === idx
-                                        ? "bg-black text-black"
+                                        ? "bg-green-100 text-green-600"
                                         : "bg-gray-100 text-gray-500"
                                 }`}
                             >
@@ -254,7 +254,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                         value={repetition}
                                         onChange={(e) => setRepetition(e.target.value)}
                                         placeholder="ex: 1"
-                                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-black focus:border-black outline-none"
+                                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
                                     />
                                 </div>
                                 <div className="flex items-center gap-3">
@@ -263,7 +263,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                         type="button"
                                         onClick={() => setReprint(!reprint)}
                                         className={`w-11 h-6 rounded-full transition-colors relative flex items-center ${
-                                            reprint ? "bg-black" : "bg-gray-300"
+                                            reprint ? "bg-green-500" : "bg-gray-300"
                                         }`}
                                     >
                                         <span
@@ -297,7 +297,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                             value={width}
                                             onChange={(e) => setWidth(e.target.value)}
                                             placeholder="ex: 420"
-                                            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-black outline-none"
+                                            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none"
                                         />
                                     </div>
                                     <div>
@@ -311,7 +311,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                             value={height}
                                             onChange={(e) => setHeight(e.target.value)}
                                             placeholder="ex: 297"
-                                            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-black outline-none"
+                                            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none"
                                         />
                                     </div>
                                 </div>
@@ -322,7 +322,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                     <select
                                         value={sizeUnit}
                                         onChange={(e) => setSizeUnit(e.target.value)}
-                                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-black outline-none bg-white"
+                                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-green-500 outline-none bg-white"
                                     >
                                         <option value="mm">mm</option>
                                         <option value="cm">cm</option>
@@ -353,7 +353,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                                     min="0"
                                                     value={value}
                                                     onChange={(e) => setter(e.target.value)}
-                                                    className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs focus:ring-1 focus:ring-black outline-none"
+                                                    className="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-xs focus:ring-1 focus:ring-green-500 outline-none"
                                                 />
                                             </div>
                                         ))}
@@ -363,7 +363,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                         <select
                                             value={timeUnit}
                                             onChange={(e) => setTimeUnit(e.target.value)}
-                                            className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:ring-1 focus:ring-black outline-none"
+                                            className="border border-gray-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:ring-1 focus:ring-green-500 outline-none"
                                         >
                                             <option>Minutes</option>
                                             <option>Heures</option>
@@ -387,7 +387,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                                     placeholder="Nom de l'étape"
                                                     value={s.name}
                                                     onChange={(e) => updateStep(i, "name", e.target.value)}
-                                                    className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-black outline-none"
+                                                    className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-green-500 outline-none"
                                                 />
                                                 <input
                                                     type="number"
@@ -395,12 +395,12 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                                     placeholder="Ordre"
                                                     value={s.order}
                                                     onChange={(e) => updateStep(i, "order", e.target.value)}
-                                                    className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-black outline-none"
+                                                    className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-green-500 outline-none"
                                                 />
                                                 <select
                                                     value={s.state}
                                                     onChange={(e) => updateStep(i, "state", e.target.value)}
-                                                    className="border border-gray-300 rounded px-1 py-1 text-xs bg-white focus:ring-1 focus:ring-black outline-none"
+                                                    className="border border-gray-300 rounded px-1 py-1 text-xs bg-white focus:ring-1 focus:ring-green-500 outline-none"
                                                 >
                                                     {STEP_STATES.map((st) => (
                                                         <option key={st} value={st}>
@@ -423,7 +423,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                     <button
                                         type="button"
                                         onClick={addStep}
-                                        className="mt-2 flex items-center gap-1 text-sm text-black hover:text-black font-medium"
+                                        className="mt-2 flex items-center gap-1 text-sm text-green-600 hover:text-green-800 font-medium"
                                     >
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -451,21 +451,21 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                                 placeholder="Type"
                                                 value={c.type}
                                                 onChange={(e) => updateConfig(i, "type", e.target.value)}
-                                                className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-black outline-none"
+                                                className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-green-500 outline-none"
                                             />
                                             <input
                                                 type="text"
                                                 placeholder="Code"
                                                 value={c.code}
                                                 onChange={(e) => updateConfig(i, "code", e.target.value)}
-                                                className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-black outline-none"
+                                                className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-green-500 outline-none"
                                             />
                                             <input
                                                 type="text"
                                                 placeholder="Libellé"
                                                 value={c.label}
                                                 onChange={(e) => updateConfig(i, "label", e.target.value)}
-                                                className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-black outline-none"
+                                                className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-1 focus:ring-green-500 outline-none"
                                             />
                                             {configProps.length > 1 && (
                                                 <button
@@ -482,7 +482,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                 <button
                                     type="button"
                                     onClick={addConfig}
-                                    className="mt-3 flex items-center gap-1 text-sm text-black hover:text-black font-medium"
+                                    className="mt-3 flex items-center gap-1 text-sm text-green-600 hover:text-green-800 font-medium"
                                 >
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -509,7 +509,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab(activeTab + 1)}
-                                    className="px-4 py-2 text-sm text-black border border-black rounded-lg hover:bg-green-50 transition-colors"
+                                    className="px-4 py-2 text-sm text-green-600 border border-green-300 rounded-lg hover:bg-green-50 transition-colors"
                                 >
                                     Suivant →
                                 </button>
@@ -527,7 +527,7 @@ export function FormModal({ isOpen, onClose, onSave, form }: FormModalProps) {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="px-5 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-black disabled:opacity-50 transition-colors shadow-sm"
+                                className="px-5 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors shadow-sm"
                             >
                                 {loading ? "Sauvegarde..." : form ? "Modifier" : "Créer le formulaire"}
                             </button>

@@ -134,7 +134,7 @@ export default function RegisterPage() {
 
                     {/* Footer */}
                     <div className="mt-6 text-center animate-fade-in-up-delay-2">
-                        <p className="text-black text-sm">
+                        <p className="text-green-500 text-sm">
                             Déjà un compte ?{" "}
                             <Link href="/login" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
                                 Se connecter
@@ -144,7 +144,7 @@ export default function RegisterPage() {
                 </div>
 
                 {/* Bottom text */}
-                <p className="text-center text-black text-xs mt-6">
+                <p className="text-center text-green-600 text-xs mt-6">
                     Production Planning System &copy; 2026
                 </p>
             </div>
