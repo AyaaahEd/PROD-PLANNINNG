@@ -1,3 +1,4 @@
+import { apiFetch } from "./fetch";
 const API_URL = "http://localhost:8084/api/production/machines";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
@@ -73,19 +74,19 @@ export interface CreateMachineRequest {
 
 // ─── API Functions ─────────────────────────────────────────────────────────────
 export async function fetchMachines(): Promise<Machine[]> {
-    const res = await fetch(API_URL);
+    const res = await apiFetch(API_URL);
     if (!res.ok) throw new Error("Failed to fetch machines");
     return res.json();
 }
 
 export async function fetchMachineById(id: string): Promise<Machine> {
-    const res = await fetch(`${API_URL}/${id}`);
+    const res = await apiFetch(`${API_URL}/${id}`);
     if (!res.ok) throw new Error("Failed to fetch machine");
     return res.json();
 }
 
 export async function createMachine(machine: CreateMachineRequest): Promise<Machine> {
-    const res = await fetch(API_URL, {
+    const res = await apiFetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(machine),
@@ -95,7 +96,7 @@ export async function createMachine(machine: CreateMachineRequest): Promise<Mach
 }
 
 export async function updateMachine(id: string, machine: CreateMachineRequest): Promise<Machine> {
-    const res = await fetch(`${API_URL}/${id}`, {
+    const res = await apiFetch(`${API_URL}/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(machine),
@@ -105,7 +106,7 @@ export async function updateMachine(id: string, machine: CreateMachineRequest): 
 }
 
 export async function updateMachineSchedule(id: string, workTimes: MachineWorkTimes): Promise<Machine> {
-    const res = await fetch(`${API_URL}/${id}/schedule`, {
+    const res = await apiFetch(`${API_URL}/${id}/schedule`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(workTimes),
@@ -115,7 +116,7 @@ export async function updateMachineSchedule(id: string, workTimes: MachineWorkTi
 }
 
 export async function addReservation(id: string, reservation: MachineReservation): Promise<Machine> {
-    const res = await fetch(`${API_URL}/${id}/reservations`, {
+    const res = await apiFetch(`${API_URL}/${id}/reservations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(reservation),
@@ -125,6 +126,6 @@ export async function addReservation(id: string, reservation: MachineReservation
 }
 
 export async function deleteMachine(id: string): Promise<void> {
-    const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`${API_URL}/${id}`, { method: "DELETE" });
     if (!res.ok) throw new Error("Failed to delete machine");
 }
