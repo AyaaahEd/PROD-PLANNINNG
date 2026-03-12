@@ -1,43 +1,13 @@
+import { apiFetch } from "./fetch";
 const API_URL = "http://localhost:8084/api/production";
 
-// ─── Form Types ───────────────────────────────────────────────
-export interface Form {
-    id: string;
-    formNumber: string;
-    name: string;
-    description?: string;
-    createdAt?: string;
-    updatedAt?: string;
-}
-
-export interface CreateFormRequest {
-    name: string;
-    description?: string;
-}
-
-export interface FormVersion {
-    id: string;
-    formId: string;
-    version: number;
-    state: "DRAFT" | "ACTIVE" | "ARCHIVED";
-    planningFile?: any; // planning info from metaboard
-    stepTracking?: any[];
-    createdAt?: string;
-    updatedAt?: string;
-}
-
-export interface CreateFormVersionRequest {
-    formId: string;
-    metaboardXml?: string; 
-}
-
-// ─── OrderItem Types ──────────────────────────────────────────
-export type OrderItemState = "WAITING_FOR_MANUFACTURING" | "PLANNED" | "IN_PROGRESS" | "DONE";
-export type ReprintStatus = "NEW" | "WAITING_FOR_METABOARD" | "PROCESSED" | "IGNORED";
-
+// ─── Shared Sub-types ─────────────────────────────────────────
 export interface FileMeta {
     path?: string;
     url?: string;
+    fileName?: string;
+    fileSize?: number;
+    mimeType?: string;
 }
 
 export interface ConfigurationProperty {
@@ -46,32 +16,131 @@ export interface ConfigurationProperty {
     label?: string;
 }
 
+export interface FormSize {
+    width?: number;
+    height?: number;
+    unit?: string; // e.g. "mm" | "cm"
+}
+
+export interface FormCapacityTime {
+    printingTime?: number;
+    cuttingTime?: number;
+    sewingTime?: number;
+    coatingTime?: number;
+    unit?: string;
+}
+
+export interface FormStep {
+    name: string;
+    state?: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED";
+    order?: number;
+}
+
+// ─── Form Types ───────────────────────────────────────────────
+export type FormState = "WAITING_FOR_MANUFACTURING" | "PLANNED" | "IN_PROGRESS" | "DONE";
+
+export interface Form {
+    id: string;
+    formNumber: string;
+    thumbnail?: FileMeta;
+    repetition?: number;
+    size?: FormSize;
+    state?: FormState;
+    reprint?: boolean;
+    capacityTime?: FormCapacityTime;
+    steps?: FormStep[];
+    orderItemIds?: string[];
+    configurationProperties?: ConfigurationProperty[];
+    rollsSize?: string;
+    deleted?: boolean;
+    createdBy?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface CreateFormRequest {
+    thumbnail: FileMeta;
+    repetition: number;
+    size: FormSize;
+    capacityTime: FormCapacityTime;
+    steps: FormStep[];
+    orderItemIds?: string[];
+    configurationProperties: ConfigurationProperty[];
+    reprint?: boolean;
+}
+
+// ─── FormVersion Types ────────────────────────────────────────
+export interface FormVersion {
+    id: string;
+    formId: string;
+    version: number;
+    state: "DRAFT" | "ACTIVE" | "ARCHIVED";
+    planningFile?: any;
+    stepTracking?: any[];
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface CreateFormVersionRequest {
+    formId: string;
+    metaboardXml?: string;
+}
+
+// ─── OrderItem Types ──────────────────────────────────────────
+export type OrderItemState = "WAITING_FOR_MANUFACTURING" | "PLANNED" | "IN_PROGRESS" | "DONE";
+export type ReprintStatus = "NEW" | "WAITING_FOR_METABOARD" | "PROCESSED" | "IGNORED";
+
+export interface OrderItemStep {
+    name: string;
+    state?: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "SKIPPED";
+    startDate?: string;
+    endDate?: string;
+    order?: number;
+}
+
+export interface ReprintState {
+    requested?: boolean;
+    pushed?: boolean;
+    requestedAt?: string;
+    reason?: string;
+}
+
+export interface OrderItemCustomer {
+    customerId?: string;
+    customerName?: string;
+}
+
 export interface OrderItem {
     id: string;
     itemId: string;
+    poNumber?: string;
     orderNumber: string;
-    state: OrderItemState;
+    quantity?: number;
+    exactQuantity?: boolean;
+    errorTolerance?: number;
     thumbnail?: FileMeta;
-    steps?: any[];
+    steps?: OrderItemStep[];
     formIds?: string[];
+    state: OrderItemState;
     reprint?: boolean;
-    reprintState?: any;
+    reprintState?: ReprintState;
     reprintStatus?: ReprintStatus;
     promiseAvailableDate?: string;
     configurationProperties?: ConfigurationProperty[];
+    customer?: OrderItemCustomer;
+    designId?: string;
     closed?: boolean;
     createdBy?: string;
     createdAt?: string;
     updatedAt?: string;
 }
 
-// NOTE: This usually maps to CreateOrderItemRequest but the backend signature might differ
 export interface CreateOrderItemRequest {
     itemId: string;
     orderNumber: string;
-    quantity: number;
-    exactQuantity?: boolean;
-    errorTolerance?: number;
+    thumbnail?: FileMeta;
+    promiseAvailableDate?: string;
+    configurationProperties?: ConfigurationProperty[];
 }
 
 // ─── Form API ─────────────────────────────────────────────────
@@ -98,7 +167,7 @@ export async function createForm(request: CreateFormRequest): Promise<Form> {
 }
 
 export async function updateForm(id: string, form: Partial<Form>): Promise<Form> {
-    const res = await fetch(`${API_URL}/forms/${id}`, {
+    const res = await apiFetch(`${API_URL}/forms/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
@@ -108,24 +177,22 @@ export async function updateForm(id: string, form: Partial<Form>): Promise<Form>
 }
 
 export async function deleteForm(id: string): Promise<void> {
-    const res = await fetch(`${API_URL}/forms/${id}`, {
-        method: "DELETE",
-    });
+    const res = await apiFetch(`${API_URL}/forms/${id}`, { method: "DELETE" });
     if (!res.ok) throw new Error("Failed to delete form");
 }
 
 // ─── FormVersion API ──────────────────────────────────────────
 export async function fetchFormVersions(formId: string): Promise<FormVersion[]> {
-    const res = await fetch(`${API_URL}/form-versions/form/${formId}`);
+    const res = await apiFetch(`${API_URL}/form-versions/form/${formId}`);
     if (!res.ok) {
-        if(res.status === 404) return [];
+        if (res.status === 404) return [];
         throw new Error("Failed to fetch form versions");
     }
     return res.json();
 }
 
 export async function createFormVersion(request: CreateFormVersionRequest): Promise<FormVersion> {
-    const res = await fetch(`${API_URL}/form-versions`, {
+    const res = await apiFetch(`${API_URL}/form-versions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
@@ -136,13 +203,19 @@ export async function createFormVersion(request: CreateFormVersionRequest): Prom
 
 // ─── OrderItem API ────────────────────────────────────────────
 export async function fetchOrderItems(): Promise<OrderItem[]> {
-    const res = await fetch(`${API_URL}/order-items`);
+    const res = await apiFetch(`${API_URL}/order-items`);
     if (!res.ok) throw new Error("Failed to fetch order items");
     return res.json();
 }
 
+export async function fetchOrderItemById(id: string): Promise<OrderItem> {
+    const res = await apiFetch(`${API_URL}/order-items/${id}`);
+    if (!res.ok) throw new Error("Failed to fetch order item");
+    return res.json();
+}
+
 export async function createOrderItem(request: CreateOrderItemRequest): Promise<OrderItem> {
-    const res = await fetch(`${API_URL}/order-items`, {
+    const res = await apiFetch(`${API_URL}/order-items`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
@@ -152,7 +225,7 @@ export async function createOrderItem(request: CreateOrderItemRequest): Promise<
 }
 
 export async function updateOrderItemState(id: string, state: OrderItemState): Promise<OrderItem> {
-    const res = await fetch(`${API_URL}/order-items/${id}/state`, {
+    const res = await apiFetch(`${API_URL}/order-items/${id}/state`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ state }),
@@ -161,6 +234,26 @@ export async function updateOrderItemState(id: string, state: OrderItemState): P
     return res.json();
 }
 
+export async function deleteOrderItem(id: string): Promise<void> {
+    // Order items don't have an explicit delete endpoint; soft-delete via state or ignore
+    throw new Error("Delete not supported for order items (use close instead)");
+}
+
+export async function closeOrderItem(id: string): Promise<OrderItem> {
+    const res = await apiFetch(`${API_URL}/order-items/${id}/close`, { method: "POST" });
+    if (!res.ok) throw new Error("Failed to close order item");
+    return res.json();
+}
+
+export async function requestReprint(id: string, reason: string): Promise<OrderItem> {
+    const res = await apiFetch(`${API_URL}/order-items/${id}/reprint/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+    });
+    if (!res.ok) throw new Error("Failed to request reprint");
+    return res.json();
+}
 
 // ─── Job Types ────────────────────────────────────────────────
 export type JobState = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "FAILED" | "CANCELLED";
@@ -213,7 +306,7 @@ export interface PlanningEntry {
     quantity: number;
     machineId: string;
     machineName: string;
-    plannedDate: string;  // ISO date string YYYY-MM-DD
+    plannedDate: string;
     status: "planned" | "in_progress" | "completed" | "cancelled";
     notes?: string;
     createdAt: string;
@@ -222,7 +315,7 @@ export interface PlanningEntry {
 // ─── Job API ──────────────────────────────────────────────────
 export async function fetchJobs(): Promise<Job[]> {
     try {
-        const res = await fetch(`${API_URL}/jobs`);
+        const res = await apiFetch(`${API_URL}/jobs`);
         if (!res.ok) return [];
         return res.json();
     } catch {
@@ -231,7 +324,7 @@ export async function fetchJobs(): Promise<Job[]> {
 }
 
 export async function createJob(request: CreateJobRequest): Promise<Job> {
-    const res = await fetch(`${API_URL}/jobs`, {
+    const res = await apiFetch(`${API_URL}/jobs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
@@ -276,4 +369,3 @@ export function deletePlanningEntry(id: string): void {
     const entries = getPlanningEntries().filter((e) => e.id !== id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 }
-
