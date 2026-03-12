@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Form, fetchForms, deleteForm, FormState } from "../../lib/api-production";
 import { FormModal } from "../../components/forms/form-modal";
+import { useAuth } from "../../lib/auth-context";
 
 const STATE_LABELS: Record<FormState, string> = {
     WAITING_FOR_MANUFACTURING: "En attente",
@@ -16,7 +17,7 @@ const STATE_COLORS: Record<FormState, string> = {
     WAITING_FOR_MANUFACTURING: "bg-yellow-100 text-yellow-700",
     PLANNED: "bg-blue-100 text-blue-700",
     IN_PROGRESS: "bg-indigo-100 text-indigo-700",
-    DONE: "bg-green-100 text-green-700",
+    DONE: "bg-black text-black",
 };
 
 export default function FormsPage() {
@@ -25,6 +26,7 @@ export default function FormsPage() {
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedForm, setSelectedForm] = useState<Form | null>(null);
+    const { isAuthenticated } = useAuth();
 
     // Filter state
     const [filterFormNumber, setFilterFormNumber] = useState("");
@@ -33,6 +35,7 @@ export default function FormsPage() {
     const [sortOrder, setSortOrder] = useState("date_desc");
 
     const loadForms = async () => {
+        if (!isAuthenticated) return;
         try {
             setLoading(true);
             const data = await fetchForms();
@@ -45,8 +48,10 @@ export default function FormsPage() {
     };
 
     useEffect(() => {
-        loadForms();
-    }, []);
+        if (isAuthenticated) {
+            loadForms();
+        }
+    }, [isAuthenticated]);
 
     const handleCreate = () => {
         setSelectedForm(null);
@@ -85,21 +90,21 @@ export default function FormsPage() {
         <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)] bg-gray-50 flex flex-col">
             {/* Header & Breadcrumbs */}
             <div className="px-6 py-4 border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-2 text-sm text-green-500 mb-2">
+                <div className="flex items-center gap-2 text-sm text-black mb-2">
                     <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
-                    <Link href="/planning" className="hover:text-green-800 transition-colors">Planning Production</Link>
+                    <Link href="/planning" className="hover:text-black transition-colors">Planning Production</Link>
                     <svg className="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>
                     <span className="text-blue-600 font-medium">Formulaires</span>
                 </div>
                 <div className="flex items-center justify-between">
-                    <h1 className="text-xl font-bold text-green-800">Formulaires</h1>
+                    <h1 className="text-xl font-bold text-black">Formulaires</h1>
                     <button
                         onClick={handleCreate}
-                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-colors flex items-center gap-2"
+                        className="bg-black hover:bg-black text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-colors flex items-center gap-2"
                     >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -113,28 +118,28 @@ export default function FormsPage() {
                 {/* Filters Section */}
                 <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
                     <div className="px-5 py-4 border-b border-gray-100">
-                        <h2 className="text-base font-semibold text-green-700">Filtres</h2>
+                        <h2 className="text-base font-semibold text-black">Filtres</h2>
                     </div>
 
                     <div className="p-5">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Numéro de formulaire</label>
+                                <label className="block text-xs font-medium text-black mb-1.5">Numéro de formulaire</label>
                                 <input
                                     type="text"
                                     placeholder="Rechercher"
                                     value={filterFormNumber}
                                     onChange={(e) => setFilterFormNumber(e.target.value)}
-                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 placeholder-gray-400"
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-black focus:border-black placeholder-gray-400"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Statut</label>
+                                <label className="block text-xs font-medium text-black mb-1.5">Statut</label>
                                 <div className="relative">
                                     <select
                                         value={filterStatus}
                                         onChange={(e) => setFilterStatus(e.target.value as FormState | "")}
-                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 bg-white"
+                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-black focus:border-black bg-white"
                                     >
                                         <option value="">Tous</option>
                                         <option value="WAITING_FOR_MANUFACTURING">En attente</option>
@@ -148,12 +153,12 @@ export default function FormsPage() {
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Type de rouleau</label>
+                                <label className="block text-xs font-medium text-black mb-1.5">Type de rouleau</label>
                                 <div className="relative">
                                     <select
                                         value={filterRollsSize}
                                         onChange={(e) => setFilterRollsSize(e.target.value)}
-                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 bg-white"
+                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-black bg-white"
                                     >
                                         <option value="">Tous</option>
                                         <option value="S">S (petit)</option>
@@ -166,12 +171,12 @@ export default function FormsPage() {
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Trier par</label>
+                                <label className="block text-xs font-medium text-black mb-1.5">Trier par</label>
                                 <div className="relative">
                                     <select
                                         value={sortOrder}
                                         onChange={(e) => setSortOrder(e.target.value)}
-                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 bg-white"
+                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-black bg-white"
                                     >
                                         <option value="date_desc">Date décroissant</option>
                                         <option value="date_asc">Date croissant</option>
@@ -184,10 +189,10 @@ export default function FormsPage() {
                         </div>
 
                         <div className="flex items-center gap-3">
-                            <label className="text-xs font-medium text-green-600">Reprint uniquement</label>
+                            <label className="text-xs font-medium text-black">Reprint uniquement</label>
                             <button
                                 onClick={() => setReprint(!reprint)}
-                                className={`w-11 h-6 rounded-full transition-colors relative flex items-center ${reprint ? "bg-green-500" : "bg-gray-300"}`}
+                                className={`w-11 h-6 rounded-full transition-colors relative flex items-center ${reprint ? "bg-black" : "bg-gray-300"}`}
                             >
                                 <span className={`block w-4 h-4 bg-white rounded-full shadow-sm transition-transform absolute left-1 ${reprint ? "translate-x-5" : "translate-x-0"}`} />
                             </button>
@@ -198,7 +203,7 @@ export default function FormsPage() {
                 {/* Results Section */}
                 <div className="bg-white rounded-lg border border-gray-200 shadow-sm flex-1 flex flex-col overflow-hidden">
                     <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                        <h2 className="text-sm font-medium text-green-700">
+                        <h2 className="text-sm font-medium text-black">
                             {loading ? "Chargement..." : `${filtered.length} résultat(s) trouvé(s)`}
                         </h2>
                         <div className="flex items-center gap-2">
@@ -241,7 +246,7 @@ export default function FormsPage() {
                                 <tbody>
                                     {filtered.map((form) => (
                                         <tr key={form.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors last:border-0">
-                                            <td className="py-3 px-4 text-green-700 font-mono font-medium text-sm">
+                                            <td className="py-3 px-4 text-black font-mono font-medium text-sm">
                                                 {form.formNumber || "—"}
                                             </td>
                                             <td className="py-3 px-4">

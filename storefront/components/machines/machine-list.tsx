@@ -5,7 +5,7 @@ import { Machine, MachineStatus, MachineProcessing, fetchMachines, deleteMachine
 import { MachineModal } from "./machine-modal";
 
 const STATUS_CONFIG: Record<MachineStatus, { label: string; color: string }> = {
-    OPERATIONAL: { label: "Opérationnel", color: "bg-green-100 text-green-700" },
+    OPERATIONAL: { label: "Opérationnel", color: "bg-black text-black" },
     MAINTENANCE:  { label: "Maintenance",   color: "bg-amber-100 text-amber-700" },
     OFFLINE:      { label: "Hors service",  color: "bg-red-100 text-red-600" },
 };

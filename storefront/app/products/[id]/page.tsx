@@ -72,7 +72,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
                 <div className="w-1/2 space-y-6">
                     <h1 className="text-3xl font-bold">{product.name}</h1>
                     <p className="text-gray-600">{product.description}</p>
-                    <div className="text-2xl font-bold text-green-600">${product.price}</div>
+                    <div className="text-2xl font-bold text-black">${product.price}</div>
 
                     <div className="space-y-4 border-t pt-4">
                         <div>

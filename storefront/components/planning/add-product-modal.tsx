@@ -101,7 +101,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
 
                     {/* Product Name */}
                     <div>
-                        <label className="block text-sm font-medium text-green-700 mb-1">Nom du produit *</label>
+                        <label className="block text-sm font-medium text-black mb-1">Nom du produit *</label>
                         <input
                             type="text"
                             value={productName}
@@ -114,7 +114,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                     {/* Quantity + Machine (side by side) */}
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-green-700 mb-1">Quantité *</label>
+                            <label className="block text-sm font-medium text-black mb-1">Quantité *</label>
                             <input
                                 type="number"
                                 min={1}
@@ -124,7 +124,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-green-700 mb-1">Machine *</label>
+                            <label className="block text-sm font-medium text-black mb-1">Machine *</label>
                             <select
                                 value={machineId}
                                 onChange={(e) => setMachineId(e.target.value)}
@@ -143,7 +143,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                     {/* Date + Status (side by side) */}
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-green-700 mb-1">Date planifiée *</label>
+                            <label className="block text-sm font-medium text-black mb-1">Date planifiée *</label>
                             <input
                                 type="date"
                                 value={plannedDate}
@@ -152,7 +152,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-green-700 mb-1">Statut</label>
+                            <label className="block text-sm font-medium text-black mb-1">Statut</label>
                             <select
                                 value={status}
                                 onChange={(e) => setStatus(e.target.value as PlanningEntry["status"])}
@@ -168,7 +168,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
 
                     {/* Notes */}
                     <div>
-                        <label className="block text-sm font-medium text-green-700 mb-1">Notes</label>
+                        <label className="block text-sm font-medium text-black mb-1">Notes</label>
                         <textarea
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
@@ -183,7 +183,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 py-2.5 px-4 rounded-xl border border-gray-300 text-sm font-medium text-green-700 hover:bg-gray-50 transition-all"
+                            className="flex-1 py-2.5 px-4 rounded-xl border border-gray-300 text-sm font-medium text-black hover:bg-gray-50 transition-all"
                         >
                             Annuler
                         </button>

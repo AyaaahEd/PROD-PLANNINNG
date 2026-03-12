@@ -10,6 +10,7 @@ import {
     requestReprint,
 } from "../../lib/api-production";
 import { OrderItemModal } from "../../components/forms/order-item-modal";
+import { useAuth } from "../../lib/auth-context";
 
 const STATE_LABELS: Record<OrderItemState, string> = {
     WAITING_FOR_MANUFACTURING: "En attente",
@@ -22,7 +23,7 @@ const STATE_COLORS: Record<OrderItemState, string> = {
     WAITING_FOR_MANUFACTURING: "bg-yellow-100 text-yellow-700",
     PLANNED: "bg-blue-100 text-blue-700",
     IN_PROGRESS: "bg-indigo-100 text-indigo-700",
-    DONE: "bg-green-100 text-green-700",
+    DONE: "bg-black text-black",
 };
 
 export default function OrderItemsPage() {
@@ -35,6 +36,7 @@ export default function OrderItemsPage() {
     const [reprintDialogId, setReprintDialogId] = useState<string | null>(null);
     const [reprintReason, setReprintReason] = useState("Problème de qualité");
     const [reprintLoading, setReprintLoading] = useState(false);
+    const { isAuthenticated } = useAuth();
 
     // Filters
     const [filterItemId, setFilterItemId] = useState("");
@@ -44,6 +46,7 @@ export default function OrderItemsPage() {
     const [sortOrder, setSortOrder] = useState("date_desc");
 
     const loadItems = async () => {
+        if (!isAuthenticated) return;
         try {
             setLoading(true);
             const data = await fetchOrderItems();
@@ -56,8 +59,10 @@ export default function OrderItemsPage() {
     };
 
     useEffect(() => {
-        loadItems();
-    }, []);
+        if (isAuthenticated) {
+            loadItems();
+        }
+    }, [isAuthenticated]);
 
     const handleView = (item: OrderItem) => {
         setSelectedItem(item);
@@ -112,18 +117,18 @@ export default function OrderItemsPage() {
         <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)] bg-gray-50 flex flex-col">
             {/* Header & Breadcrumbs */}
             <div className="px-6 py-4 border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-2 text-sm text-green-500 mb-2">
+                <div className="flex items-center gap-2 text-sm text-black mb-2">
                     <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                     </svg>
-                    <Link href="/planning" className="hover:text-green-800 transition-colors">Planning Production</Link>
+                    <Link href="/planning" className="hover:text-black transition-colors">Planning Production</Link>
                     <svg className="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>
                     <span className="text-blue-600 font-medium">Articles de commande</span>
                 </div>
                 <div className="flex items-center justify-between">
-                    <h1 className="text-xl font-bold text-green-800">Articles de commande</h1>
+                    <h1 className="text-xl font-bold text-black">Articles de commande</h1>
                     <button
                         onClick={handleCreate}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-sm text-sm font-medium transition-colors flex items-center gap-2"
@@ -140,12 +145,12 @@ export default function OrderItemsPage() {
                 {/* Filters */}
                 <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
                     <div className="px-5 py-4 border-b border-gray-100">
-                        <h2 className="text-base font-semibold text-green-700">Filtres</h2>
+                        <h2 className="text-base font-semibold text-black">Filtres</h2>
                     </div>
                     <div className="p-5">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">ID de l'article</label>
+                                <label className="block text-xs font-medium text-black mb-1.5">ID de l'article</label>
                                 <input
                                     type="text"
                                     placeholder="Rechercher"
@@ -155,7 +160,7 @@ export default function OrderItemsPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Numéro de commande</label>
+                                <label className="block text-xs font-medium text-black mb-1.5">Numéro de commande</label>
                                 <input
                                     type="text"
                                     placeholder="Rechercher"
@@ -165,7 +170,7 @@ export default function OrderItemsPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Statut</label>
+                                <label className="block text-xs font-medium text-black mb-1.5">Statut</label>
                                 <div className="relative">
                                     <select
                                         value={filterState}
@@ -184,7 +189,7 @@ export default function OrderItemsPage() {
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Trier par</label>
+                                <label className="block text-xs font-medium text-black mb-1.5">Trier par</label>
                                 <div className="relative">
                                     <select
                                         value={sortOrder}
@@ -201,7 +206,7 @@ export default function OrderItemsPage() {
                             </div>
                         </div>
                         <div className="flex items-center gap-3">
-                            <label className="text-xs font-medium text-green-600">Reprint uniquement</label>
+                            <label className="text-xs font-medium text-black">Reprint uniquement</label>
                             <button
                                 onClick={() => setFilterReprint(!filterReprint)}
                                 className={`w-11 h-6 rounded-full transition-colors relative flex items-center ${filterReprint ? "bg-blue-500" : "bg-gray-300"}`}
@@ -215,7 +220,7 @@ export default function OrderItemsPage() {
                 {/* Table */}
                 <div className="bg-white rounded-lg border border-gray-200 shadow-sm flex-1 flex flex-col overflow-hidden">
                     <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                        <h2 className="text-sm font-medium text-green-700">
+                        <h2 className="text-sm font-medium text-black">
                             {loading ? "Chargement..." : `${filtered.length} résultat(s) trouvé(s)`}
                         </h2>
                     </div>

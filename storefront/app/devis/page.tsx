@@ -8,7 +8,7 @@ export default function DevisPage() {
                 <div className="flex items-center justify-between mb-8">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900">Devis</h1>
-                        <p className="text-sm text-green-500 mt-1">Gérez vos devis et estimations</p>
+                        <p className="text-sm text-black mt-1">Gérez vos devis et estimations</p>
                     </div>
                     <button className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -25,8 +25,8 @@ export default function DevisPage() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                     </div>
-                    <h3 className="text-lg font-semibold text-green-800 mb-1">Aucun devis pour le moment</h3>
-                    <p className="text-sm text-green-500 max-w-sm mx-auto">
+                    <h3 className="text-lg font-semibold text-black mb-1">Aucun devis pour le moment</h3>
+                    <p className="text-sm text-black max-w-sm mx-auto">
                         Créez votre premier devis pour commencer à suivre vos estimations et propositions commerciales.
                     </p>
                 </div>
