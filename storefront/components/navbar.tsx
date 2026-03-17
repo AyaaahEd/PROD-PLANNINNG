@@ -39,7 +39,7 @@ export function NavBar() {
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const userMenuRef = useRef<HTMLDivElement>(null);
 
-    if (pathname === "/login" || pathname === "/register") return null;
+
 
     const isPlanningActive = PLANNING_CHILDREN.some((c) => pathname === c.href);
 
@@ -65,6 +65,8 @@ export function NavBar() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    if (pathname === "/login" || pathname === "/register") return null;
+
     return (
         <>
             {/* ═══ LEFT SIDEBAR ═══ */}
@@ -88,7 +90,7 @@ export function NavBar() {
                             <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
                                 {user ? user.username.charAt(0).toUpperCase() : "H"}
                             </div>
-                            <span className="text-sm font-medium text-green-700 truncate flex-1">{user?.username || "hiba eddourti"}</span>
+                            <span className="text-sm font-medium text-gray-900 truncate flex-1">{user?.username || "admin"}</span>
                             <svg className={`w-3 h-3 text-gray-400 flex-shrink-0 transition-transform ${userMenuOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                             </svg>
@@ -100,7 +102,7 @@ export function NavBar() {
                                 <Link
                                     href="/profile"
                                     onClick={() => setUserMenuOpen(false)}
-                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-green-700 hover:bg-gray-50 transition-colors"
+                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50 transition-colors"
                                 >
                                     <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                                     Modifier mon compte
@@ -113,21 +115,21 @@ export function NavBar() {
                 {/* Nav */}
                 <nav className="flex-1 overflow-y-auto py-2">
                     {/* Tableau de bord */}
-                    <Link href="/" className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${pathname === "/" ? "text-indigo-600 bg-indigo-50" : "text-green-600 hover:bg-gray-50"}`}>
+                    <Link href="/" className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors ${pathname === "/" ? "text-indigo-600 bg-indigo-50" : "text-gray-900 hover:bg-gray-50"}`}>
                         <svg className="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
                         {!collapsed && <span className="truncate">Tableau de bord</span>}
                     </Link>
 
                     {/* Planning Production — highlighted */}
                     <div className="mt-2">
-                        <button onClick={() => setPlanningOpen(!planningOpen)} className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold transition-colors ${isPlanningActive ? "text-emerald-700" : "text-green-600 hover:bg-gray-50"}`}>
-                            <svg className={`w-5 h-5 flex-shrink-0 ${isPlanningActive ? "text-emerald-500" : "text-gray-400"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                            {!collapsed && <><span className="flex-1 text-left truncate">Planning Production</span><svg className={`w-4 h-4 transition-transform ${isPlanningActive ? "text-emerald-400" : "text-gray-400"} ${planningOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg></>}
+                        <button onClick={() => setPlanningOpen(!planningOpen)} className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold transition-colors ${isPlanningActive ? "text-gray-900" : "text-gray-900 hover:bg-gray-50"}`}>
+                            <svg className={`w-5 h-5 flex-shrink-0 ${isPlanningActive ? "text-gray-700" : "text-gray-400"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                            {!collapsed && <><span className="flex-1 text-left truncate">Planning Production</span><svg className={`w-4 h-4 transition-transform ${isPlanningActive ? "text-gray-600" : "text-gray-400"} ${planningOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg></>}
                         </button>
                         {!collapsed && planningOpen && (
                             <div className="ml-4">
                                 {PLANNING_CHILDREN.map((child) => (
-                                    <Link key={child.href} href={child.href} className={`block px-4 py-2 text-sm rounded-r-lg transition-colors ${pathname === child.href ? "text-indigo-700 bg-indigo-50 font-semibold border-l-2 border-indigo-500" : "text-green-500 hover:text-green-700 hover:bg-gray-50"}`}>{child.label}</Link>
+                                    <Link key={child.href} href={child.href} className={`block px-4 py-2 text-sm rounded-r-lg transition-colors ${pathname === child.href ? "text-indigo-700 bg-indigo-50 font-semibold border-l-2 border-indigo-500" : "text-gray-600 hover:text-black hover:bg-gray-50"}`}>{child.label}</Link>
                                 ))}
                             </div>
                         )}

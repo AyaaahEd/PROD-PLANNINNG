@@ -46,6 +46,8 @@ services:
       #      - product-service
       #      - order-service
       - production-service
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
   #      - invoice-service
 
   user-service:
@@ -88,6 +90,17 @@ services:
       - "5672:5672"
       - "15672:15672"
 
+  axon-server:
+    image: axoniq/axonserver:latest
+    container_name: axon-server
+    hostname: axon-server
+    ports:
+      - "8124:8124"
+      - "8024:8024"
+    volumes:
+      - axon_data:/axonserver/data
+      - axon_events:/axonserver/events
+
   production-service:
     build: ./production-service
     container_name: production-service
@@ -97,10 +110,14 @@ services:
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/production_db
       - SPRING_RABBITMQ_HOST=rabbitmq
+      - AXON_AXONSERVER_SERVERS=axon-server:8124
     depends_on:
       - mongodb
       - rabbitmq
       - discovery-service
+      - axon-server
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   keycloak-db:
     image: postgres:15
@@ -122,7 +139,10 @@ services:
       KC_DB_PASSWORD: password
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
-    command: start-dev
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME_URL: http://localhost:8086/auth
+    command: start-dev --import-realm
     ports:
       - "8086:8080"
     depends_on:
@@ -142,3 +162,5 @@ services:
 volumes:
   mongo_data:
   keycloak_data:
+  axon_data:
+  axon_events:

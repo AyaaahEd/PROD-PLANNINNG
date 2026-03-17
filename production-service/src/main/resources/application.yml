@@ -1,6 +1,10 @@
 server:
   port: 8084
 
+axon:
+  axonserver:
+    enabled: false
+
 spring:
   application:
     name: production-service
@@ -8,7 +12,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://keycloak:8080/realms/production-realm/protocol/openid-connect/certs
+          jwk-set-uri: http://keycloak:8080/auth/realms/production-realm/protocol/openid-connect/certs
+          issuer-uri: http://localhost:8086/auth/realms/production-realm
   data:
     mongodb:
       uri: mongodb://localhost:27017/production_db

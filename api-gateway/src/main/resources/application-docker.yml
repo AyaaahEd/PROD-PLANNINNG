@@ -1,9 +1,18 @@
 server:
   port: 8080
+  netty:
+    max-initial-line-length: 65536
+    max-header-size: 65536
+    max-chunk-size: 65536
 
 spring:
   application:
     name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://keycloak:8080/auth/realms/production-realm/protocol/openid-connect/certs
   cloud:
     gateway:
       discovery:
@@ -15,21 +24,27 @@ spring:
           uri: lb://user-service
           predicates:
             - Path=/api/users/**
+          filters:
+            - TokenRelay=
         - id: production-service
-          uri: lb://production-service
+          uri: http://production-service:8084
           predicates:
             - Path=/api/production/**
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOrigins: "*"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - DELETE
-              - OPTIONS
-            allowedHeaders: "*"
+        - id: auth-service
+          uri: http://keycloak:8080
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - RewritePath=/api/auth/(?<remaining>.*), /auth/realms/production-realm/protocol/openid-connect/${remaining}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
 
 eureka:
   client:
@@ -37,3 +52,12 @@ eureka:
       defaultZone: http://discovery-service:8761/eureka/
   instance:
     prefer-ip-address: true
+
+logging:
+  level:
+    root: INFO
+    com.pfe: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: TRACE
+    reactor.netty: DEBUG

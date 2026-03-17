@@ -42,7 +42,24 @@ export async function apiFetch(url: string, options: RequestInit = {}): Promise<
     
     if (token) {
         headers.set("Authorization", `Bearer ${token}`);
+    } else {
+        console.warn("[apiFetch] No access token found in localStorage.");
     }
 
-    return fetch(url, { ...options, headers });
+    console.log(`[apiFetch] Request: ${options.method || "GET"} ${url}`);
+    
+    try {
+        const res = await fetch(url, { ...options, headers });
+        console.log(`[apiFetch] Response: ${res.status} ${url}`);
+        
+        if (res.status === 401) {
+            console.error("[apiFetch] 401 Unauthorized! Token may be expired or invalid.");
+            // Optional: clearAccessToken(); // Don't clear yet, let user see logs
+        }
+        
+        return res;
+    } catch (error) {
+        console.error(`[apiFetch] Network Error: ${url}`, error);
+        throw error;
+    }
 }

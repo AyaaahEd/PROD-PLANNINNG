@@ -1,5 +1,5 @@
 import { apiFetch } from "./fetch";
-const API_URL = "http://localhost:8084/api/production/machines";
+const API_URL = "http://localhost:8080/api/production/machines";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 export type MachineStatus = "OPERATIONAL" | "MAINTENANCE" | "OFFLINE";
@@ -74,14 +74,25 @@ export interface CreateMachineRequest {
 
 // ─── API Functions ─────────────────────────────────────────────────────────────
 export async function fetchMachines(): Promise<Machine[]> {
+    console.log("[api-machines] Fetching machines...");
     const res = await apiFetch(API_URL);
-    if (!res.ok) throw new Error("Failed to fetch machines");
-    return res.json();
+    if (!res.ok) {
+        console.error("[api-machines] Failed to fetch machines:", res.status, res.statusText);
+        if (res.status === 401) throw new Error("Non autorisé. Veuillez vous connecter.");
+        throw new Error(`Erreur ${res.status}: ${res.statusText}`);
+    }
+    const data = await res.json();
+    console.log("[api-machines] Machines fetched:", data.length);
+    return data;
 }
 
 export async function fetchMachineById(id: string): Promise<Machine> {
+    console.log(`[api-machines] Fetching machine ${id}...`);
     const res = await apiFetch(`${API_URL}/${id}`);
-    if (!res.ok) throw new Error("Failed to fetch machine");
+    if (!res.ok) {
+        console.error(`[api-machines] Failed to fetch machine ${id}:`, res.status, res.statusText);
+        throw new Error("Failed to fetch machine");
+    }
     return res.json();
 }
 

@@ -1,5 +1,5 @@
 import { apiFetch } from "./fetch";
-const API_URL = "http://localhost:8084/api/production";
+const API_URL = "http://localhost:8080/api/production";
 
 // ─── Shared Sub-types ─────────────────────────────────────────
 export interface FileMeta {
@@ -145,24 +145,38 @@ export interface CreateOrderItemRequest {
 
 // ─── Form API ─────────────────────────────────────────────────
 export async function fetchForms(): Promise<Form[]> {
-    const res = await fetch(`${API_URL}/forms`);
-    if (!res.ok) throw new Error("Failed to fetch forms");
-    return res.json();
+    console.log("[api-production] Fetching forms...");
+    const res = await apiFetch(`${API_URL}/forms`);
+    if (!res.ok) {
+        console.error("[api-production] Failed to fetch forms:", res.status, res.statusText);
+        throw new Error("Failed to fetch forms");
+    }
+    const data = await res.json();
+    console.log("[api-production] Forms fetched:", data.length);
+    return data;
 }
 
 export async function fetchFormById(id: string): Promise<Form> {
-    const res = await fetch(`${API_URL}/forms/${id}`);
-    if (!res.ok) throw new Error("Failed to fetch form");
+    console.log(`[api-production] Fetching form ${id}...`);
+    const res = await apiFetch(`${API_URL}/forms/${id}`);
+    if (!res.ok) {
+        console.error(`[api-production] Failed to fetch form ${id}:`, res.status, res.statusText);
+        throw new Error("Failed to fetch form");
+    }
     return res.json();
 }
 
 export async function createForm(request: CreateFormRequest): Promise<Form> {
-    const res = await fetch(`${API_URL}/forms`, {
+    console.log("[api-production] Creating form...");
+    const res = await apiFetch(`${API_URL}/forms`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
     });
-    if (!res.ok) throw new Error("Failed to create form");
+    if (!res.ok) {
+        console.error("[api-production] Failed to create form:", res.status, res.statusText);
+        throw new Error("Failed to create form");
+    }
     return res.json();
 }
 
@@ -203,8 +217,12 @@ export async function createFormVersion(request: CreateFormVersionRequest): Prom
 
 // ─── OrderItem API ────────────────────────────────────────────
 export async function fetchOrderItems(): Promise<OrderItem[]> {
+    console.log("[api-production] Fetching order items...");
     const res = await apiFetch(`${API_URL}/order-items`);
-    if (!res.ok) throw new Error("Failed to fetch order items");
+    if (!res.ok) {
+        console.error("[api-production] Failed to fetch order items:", res.status, res.statusText);
+        throw new Error("Failed to fetch order items");
+    }
     return res.json();
 }
 
@@ -315,10 +333,15 @@ export interface PlanningEntry {
 // ─── Job API ──────────────────────────────────────────────────
 export async function fetchJobs(): Promise<Job[]> {
     try {
+        console.log("[api-production] Fetching jobs...");
         const res = await apiFetch(`${API_URL}/jobs`);
-        if (!res.ok) return [];
+        if (!res.ok) {
+            console.error("[api-production] Failed to fetch jobs:", res.status, res.statusText);
+            return [];
+        }
         return res.json();
-    } catch {
+    } catch (err) {
+        console.error("[api-production] Error fetching jobs:", err);
         return [];
     }
 }

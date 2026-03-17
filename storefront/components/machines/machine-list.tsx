@@ -28,11 +28,22 @@ export function MachineList() {
     const loadMachines = async () => {
         try {
             setLoading(true);
+            // Assuming fetchMachines now handles its own response checking and throws errors
+            // as described in the instruction's `fetch` implementation part.
+            // For example, if fetchMachines was:
+            // async function fetchMachines() {
+            //     const res = await fetch('/api/machines');
+            //     if (!res.ok) {
+            //         if (res.status === 401) throw new Error("Non autorisé. Veuillez vous connecter.");
+            //         throw new Error(`Erreur ${res.status}: ${res.statusText}`);
+            //     }
+            //     return res.json();
+            // }
             const data = await fetchMachines();
             setMachines(data);
             setError("");
-        } catch (err) {
-            setError("Impossible de charger les machines. Vérifiez que le service backend est en marche.");
+        } catch (err: any) {
+            setError(`Erreur lors du chargement : ${err.message || "Erreur inconnue"}.`);
             console.error(err);
         } finally {
             setLoading(false);
@@ -76,7 +87,7 @@ export function MachineList() {
             <div className="bg-white border border-gray-200 shadow-sm rounded-xl flex flex-col mb-4 overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-100">
                     <p className="text-[15px] text-gray-500 font-medium">
-                        {loading ? "Chargement..." : `${machines.length} machine(s) trouvée(s)`}
+                        {loading ? "Chargement..." : `${machines.length} résultat (s) trouvé (s)`}
                     </p>
                 </div>
 
@@ -96,12 +107,10 @@ export function MachineList() {
                             <thead>
                                 <tr className="bg-gray-50 border-b border-gray-100">
                                     <th className="text-left py-4 px-6 font-semibold text-gray-600">Nom</th>
-                                    <th className="text-left py-4 px-6 font-semibold text-gray-600">Traitement</th>
-                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Emplacement</th>
                                     <th className="text-center py-4 px-6 font-semibold text-gray-600">Date de création</th>
-                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Statut</th>
-                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Vitesses</th>
-                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Actions</th>
+                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Emplacement</th>
+                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Status</th>
+                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -110,53 +119,36 @@ export function MachineList() {
                                     return (
                                         <tr key={machine.id || index} className="border-b border-gray-50 hover:bg-gray-50/80 transition-colors last:border-0">
                                             <td className="py-4 px-6 font-medium text-gray-800">{machine.name}</td>
-                                            <td className="py-4 px-6">
-                                                {machine.processing ? (
-                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">
-                                                        {PROCESSING_LABELS[machine.processing] || machine.processing}
-                                                    </span>
-                                                ) : "—"}
-                                            </td>
-                                            <td className="py-4 px-6 text-center text-gray-600">{machine.location || "—"}</td>
-                                            <td className="py-4 px-6 text-center text-gray-500 text-xs">{formatDate(machine.createdAt)}</td>
+                                            <td className="py-4 px-6 text-center text-gray-500 text-sm">{formatDate(machine.createdAt)}</td>
+                                            <td className="py-4 px-6 text-center text-gray-600">{machine.location || "Interne"}</td>
                                             <td className="py-4 px-6 text-center">
-                                                {statusCfg ? (
-                                                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${statusCfg.color}`}>
-                                                        {statusCfg.label}
-                                                    </span>
-                                                ) : (
-                                                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
-                                                        Inconnu
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="py-4 px-6 text-center text-gray-500 text-xs">
-                                                {machine.speeds && machine.speeds.length > 0
-                                                    ? `${machine.speeds.length} config(s)`
-                                                    : "—"}
+                                                <div className="flex justify-center">
+                                                    <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+                                                        <circle cx="12" cy="12" r="10" />
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4" />
+                                                    </svg>
+                                                </div>
                                             </td>
                                             <td className="py-4 px-6 text-center">
-                                                <div className="flex items-center justify-center gap-3">
+                                                <div className="flex items-center justify-center gap-4">
                                                     <button
                                                         onClick={() => openEditModal(machine)}
-                                                        className="text-violet-500 hover:text-violet-700 transition-colors"
+                                                        className="text-blue-500 hover:text-blue-700 transition-colors"
                                                         title="Modifier"
                                                     >
-                                                        <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                                                         </svg>
                                                     </button>
                                                     <button
-                                                        onClick={() => handleDelete(machine.id)}
-                                                        className="text-red-400 hover:text-red-600 transition-colors"
-                                                        title="Supprimer"
+                                                        className="text-green-600 hover:text-green-800 transition-colors"
+                                                        title="Exporter CSV"
                                                     >
-                                                        <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                                            <polyline points="3 6 5 6 21 6" />
-                                                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                                            <path d="M10 11v6M14 11v6" />
-                                                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                                                            <line x1="12" y1="8" x2="12" y2="16" />
+                                                            <line x1="8" y1="12" x2="16" y2="12" />
+                                                            <text x="8" y="16.5" fontSize="6px" fontWeight="bold" stroke="none" fill="currentColor">CSV</text>
                                                         </svg>
                                                     </button>
                                                 </div>

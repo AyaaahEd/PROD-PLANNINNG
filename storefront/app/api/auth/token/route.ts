@@ -4,7 +4,7 @@ export async function POST(req: NextRequest) {
     try {
         const textBody = await req.text();
 
-        const keycloakUrl = "http://localhost:8086/realms/production-realm/protocol/openid-connect/token";
+        const keycloakUrl = "http://localhost:8086/auth/realms/production-realm/protocol/openid-connect/token";
 
         const response = await fetch(keycloakUrl, {
             method: "POST",

@@ -1,3 +1,7 @@
+logging:
+  level:
+    org.springframework.security: DEBUG
+
 server:
   port: 8080
 
@@ -8,10 +12,22 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://keycloak:8080/realms/production-realm/protocol/openid-connect/certs
+          jwk-set-uri: http://keycloak:8080/auth/realms/production-realm/protocol/openid-connect/certs
+          issuer-uri: http://localhost:8086/auth/realms/production-realm
   cloud:
     gateway:
-      discovery:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:3000"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
         locator:
           enabled: true
           lower-case-service-id: true
