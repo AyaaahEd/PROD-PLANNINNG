@@ -16,21 +16,6 @@ spring:
           issuer-uri: http://localhost:8086/auth/realms/production-realm
   cloud:
     gateway:
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOrigins: "http://localhost:3000"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - DELETE
-              - OPTIONS
-            allowedHeaders: "*"
-            allowCredentials: true
-        locator:
-          enabled: true
-          lower-case-service-id: true
       routes:
         - id: user-service
           uri: lb://user-service

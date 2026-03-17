@@ -1,4 +1,4 @@
-const baseUrl = 'http://localhost:8086';
+const baseUrl = 'http://localhost:8086/auth';
 fetch(`${baseUrl}/realms/master/protocol/openid-connect/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=password&client_id=admin-cli&username=admin&password=admin' })
   .then(r => r.json())
   .then(async token => {
