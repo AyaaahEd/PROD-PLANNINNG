@@ -56,6 +56,7 @@ export interface Form {
     createdBy?: string;
     createdAt?: string;
     updatedAt?: string;
+    formOrderItems?: any[];
 }
 
 export interface CreateFormRequest {
@@ -325,6 +326,8 @@ export interface PlanningEntry {
     machineId: string;
     machineName: string;
     plannedDate: string;
+    startTime?: string;
+    endTime?: string;
     status: "planned" | "in_progress" | "completed" | "cancelled";
     notes?: string;
     createdAt: string;

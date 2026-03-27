@@ -87,11 +87,11 @@ public class MachineValidator {
     }
 
     /**
-     * Validates setup time > 0.
+     * Validates setup time >= 0.
      */
     public void validateSetup(Machine.Setup setup) {
-        if (setup != null && setup.getSetupTime() != null && setup.getSetupTime() <= 0) {
-            throw new BusinessException("Setup time must be greater than 0, got: " + setup.getSetupTime());
+        if (setup != null && setup.getSetupTime() != null && setup.getSetupTime() < 0) {
+            throw new BusinessException("Setup time cannot be negative, got: " + setup.getSetupTime());
         }
     }
 

@@ -3,6 +3,7 @@ const API_URL = "http://localhost:8080/api/production/machines";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 export type MachineStatus = "OPERATIONAL" | "MAINTENANCE" | "OFFLINE";
+export type MachineProcessus = "FORM" | "JOB" | "BOTH";
 export type MachineProcessing = "PRINTING" | "CUTTING" | "COATING" | "SEWING" | "PACKAGING";
 export type SpeedType = "SQUARE_METER_RANGE" | "PIECES_RANGE" | "METER" | "METER_CIRCUMFERENCE";
 
@@ -53,7 +54,9 @@ export interface Machine {
     name: string;
     status?: MachineStatus;
     location?: string;
+    processus?: MachineProcessus;
     processing?: MachineProcessing;
+    efficiency?: number;
     setup?: MachineSetup;
     speeds?: MachineSpeed[];
     workTimes?: MachineWorkTimes;
@@ -66,7 +69,10 @@ export interface Machine {
 export interface CreateMachineRequest {
     name: string;
     location?: string;
+    status?: MachineStatus;
+    processus?: MachineProcessus;
     processing: MachineProcessing;
+    efficiency?: number;
     setup?: MachineSetup;
     speeds?: MachineSpeed[];
     workTimes?: MachineWorkTimes;
@@ -102,7 +108,10 @@ export async function createMachine(machine: CreateMachineRequest): Promise<Mach
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(machine),
     });
-    if (!res.ok) throw new Error("Failed to create machine");
+    if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to create machine");
+    }
     return res.json();
 }
 

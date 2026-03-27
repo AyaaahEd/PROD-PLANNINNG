@@ -75,12 +75,25 @@ public class MetaboardXmlParser {
                 }
             }
 
-            log.info("Parsed XML {}: form={}x{}cm, {} items",
-                    xmlFile.getName(), formDimensions[0], formDimensions[1], placedObjects.size());
+            // Parse Copies attribute
+            String copiesAttr = layoutElement.getAttribute("Copies");
+            int copies = 1;
+            if (copiesAttr != null && !copiesAttr.isBlank()) {
+                try {
+                    copies = Integer.parseInt(copiesAttr);
+                } catch (NumberFormatException ignored) {}
+            }
+            
+            // Parse Grade
+            String quality = layoutElement.getAttribute("Grade");
+            if (quality == null || quality.isBlank()) {
+                quality = "UNCOATED";
+            }
 
-            // Default repetition to 1; real implementation would call Metaboard FlatToPlan
-            // API
-            return new ParsedForm(formDimensions[0], formDimensions[1], 1, placedObjects);
+            log.info("Parsed XML {}: form={}x{}cm, copies={}, quality={}, {} items",
+                    xmlFile.getName(), formDimensions[0], formDimensions[1], copies, quality, placedObjects.size());
+
+            return new ParsedForm(formDimensions[0], formDimensions[1], copies, quality, placedObjects);
 
         } catch (Exception e) {
             throw new RuntimeException("Failed to parse Metaboard XML: " + xmlFile.getName(), e);
@@ -100,9 +113,10 @@ public class MetaboardXmlParser {
             throw new RuntimeException("Invalid CutSheetSize format: " + cutSheetSize);
         }
 
+        // Divide by 100 as per PHP script logic
         return new double[] {
-                Double.parseDouble(parts[0]),
-                Double.parseDouble(parts[1])
+                Double.parseDouble(parts[0]) / 100.0,
+                Double.parseDouble(parts[1]) / 100.0
         };
     }
 
@@ -116,8 +130,8 @@ public class MetaboardXmlParser {
             return null;
         }
 
-        double width = parseDoubleAttr(element, "Width", 0);
-        double height = parseDoubleAttr(element, "Height", 0);
+        double width = parseDoubleAttr(element, "Width", 0) / 100.0;
+        double height = parseDoubleAttr(element, "Height", 0) / 100.0;
 
         // Parse position from <Placement CTM="..."> (last two values are X, Y)
         double posX = 0;

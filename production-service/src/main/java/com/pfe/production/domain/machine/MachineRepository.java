@@ -10,6 +10,9 @@ import java.util.Optional;
 public interface MachineRepository extends MongoRepository<Machine, String> {
     Optional<Machine> findByName(String name);
 
+    @org.springframework.data.mongodb.repository.Query("{ 'name': ?0, 'deleted': { $ne: true } }")
+    Optional<Machine> findByNameActive(String name);
+
     List<Machine> findByProcessing(Machine.MachineProcessing processing);
 
     List<Machine> findByProcessingAndStatus(Machine.MachineProcessing processing, Machine.MachineStatus status);

@@ -26,18 +26,20 @@ public class MachineService {
 
     @Transactional
     public Machine createMachine(CreateMachineRequest request) {
-        if (machineRepository.findByName(request.name()).isPresent()) {
+        if (machineRepository.findByNameActive(request.name()).isPresent()) {
             throw new IllegalArgumentException("Machine with name " + request.name() + " already exists");
         }
 
         Machine machine = new Machine();
         machine.setName(request.name());
         machine.setLocation(request.location());
+        machine.setStatus(request.status() != null ? request.status() : Machine.MachineStatus.OPERATIONAL);
+        machine.setProcessus(request.processus());
+        machine.setEfficiency(request.efficiency());
         machine.setProcessing(request.processing());
         machine.setSetup(request.setup());
         machine.setSpeeds(request.speeds() != null ? request.speeds() : Collections.emptyList());
         machine.setWorkTimes(request.workTimes());
-        machine.setStatus(Machine.MachineStatus.OPERATIONAL);
         machine.setReservations(new ArrayList<>());
         machine.setCreatedBy("system");
         machine.setCreatedAt(LocalDateTime.now());
@@ -86,7 +88,9 @@ public class MachineService {
     }
 
     public List<Machine> findAll() {
-        return machineRepository.findAll();
+        return machineRepository.findAll().stream()
+                .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
+                .toList();
     }
 
     public Machine getMachineById(String id) {
@@ -103,6 +107,9 @@ public class MachineService {
 
         machine.setName(request.name());
         machine.setLocation(request.location());
+        if (request.status() != null) machine.setStatus(request.status());
+        machine.setProcessus(request.processus());
+        machine.setEfficiency(request.efficiency());
         machine.setProcessing(request.processing());
         machine.setSetup(request.setup());
         if (request.speeds() != null)

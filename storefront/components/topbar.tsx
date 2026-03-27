@@ -1,11 +1,28 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 
 export function TopBar() {
     const pathname = usePathname();
+    const router = useRouter();
+
+    const [formSearch, setFormSearch] = useState("");
+    const [articleSearch, setArticleSearch] = useState("");
 
     if (pathname === "/login" || pathname === "/register") return null;
+
+    const handleFormSearch = () => {
+        if (formSearch.trim()) {
+            router.push(`/forms?search=${encodeURIComponent(formSearch.trim())}`);
+        }
+    };
+
+    const handleArticleSearch = () => {
+        if (articleSearch.trim()) {
+            router.push(`/forms?article=${encodeURIComponent(articleSearch.trim())}`);
+        }
+    };
 
     return (
         <header className="w-full bg-white border-b border-gray-200 shadow-sm h-14 flex items-center px-4 gap-4 flex-shrink-0 z-50">
@@ -14,10 +31,13 @@ export function TopBar() {
                 <div className="relative flex items-center">
                     <input
                         type="text"
+                        value={formSearch}
+                        onChange={(e) => setFormSearch(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleFormSearch()}
                         placeholder="Trouver la commande"
                         className="border border-gray-200 rounded-lg pl-3 pr-10 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all bg-white placeholder-gray-400"
                     />
-                    <button className="absolute right-0 w-9 h-full bg-amber-500 hover:bg-amber-400 rounded-r-lg flex items-center justify-center transition-colors">
+                    <button onClick={handleFormSearch} className="absolute right-0 w-9 h-full bg-amber-500 hover:bg-amber-400 rounded-r-lg flex items-center justify-center transition-colors">
                         <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
                         </svg>
@@ -26,10 +46,13 @@ export function TopBar() {
                 <div className="relative flex items-center">
                     <input
                         type="text"
+                        value={articleSearch}
+                        onChange={(e) => setArticleSearch(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleArticleSearch()}
                         placeholder="Article de la commande (IPO_x...)"
                         className="border border-gray-200 rounded-lg pl-3 pr-10 py-2 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all bg-white placeholder-gray-400"
                     />
-                    <button className="absolute right-0 w-9 h-full bg-amber-500 hover:bg-amber-400 rounded-r-lg flex items-center justify-center transition-colors">
+                    <button onClick={handleArticleSearch} className="absolute right-0 w-9 h-full bg-amber-500 hover:bg-amber-400 rounded-r-lg flex items-center justify-center transition-colors">
                         <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
                         </svg>

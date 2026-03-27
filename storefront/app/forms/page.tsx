@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Form, fetchForms, deleteForm, FormState } from "../../lib/api-production";
 import { FormModal } from "../../components/forms/form-modal";
+import { ViewFormModal } from "../../components/forms/view-form-modal";
 import { useAuth } from "../../lib/auth-context";
 
 const STATE_LABELS: Record<FormState, string> = {
@@ -26,13 +28,25 @@ export default function FormsPage() {
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedForm, setSelectedForm] = useState<Form | null>(null);
+    const [viewingForm, setViewingForm] = useState<Form | null>(null);
     const { isAuthenticated } = useAuth();
+    const searchParams = useSearchParams();
 
     // Filter state
     const [filterFormNumber, setFilterFormNumber] = useState("");
+    const [filterClient, setFilterClient] = useState("");
+    const [filterQuality, setFilterQuality] = useState("");
+    const [filterWithBorder, setFilterWithBorder] = useState("");
+    const [filterOrderNumber, setFilterOrderNumber] = useState("");
+    const [filterOrderItemId, setFilterOrderItemId] = useState("");
+    const [filterDesignId, setFilterDesignId] = useState("");
+    const [filterRepetition, setFilterRepetition] = useState("");
+    const [filterRequiredDateStart, setFilterRequiredDateStart] = useState("");
+    const [filterRequiredDateEnd, setFilterRequiredDateEnd] = useState("");
+    const [filterDimensions, setFilterDimensions] = useState("");
     const [filterStatus, setFilterStatus] = useState<FormState | "">("");
     const [filterRollsSize, setFilterRollsSize] = useState("");
-    const [sortOrder, setSortOrder] = useState("date_desc");
+    const [sortOrder, setSortOrder] = useState("date_asc");
 
     const loadForms = async () => {
         if (!isAuthenticated) return;
@@ -46,6 +60,15 @@ export default function FormsPage() {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        if (searchParams) {
+            const search = searchParams.get('search');
+            const article = searchParams.get('article');
+            if (search !== null) setFilterFormNumber(search);
+            if (article !== null) setFilterOrderItemId(article);
+        }
+    }, [searchParams]);
 
     useEffect(() => {
         if (isAuthenticated) {
@@ -63,6 +86,10 @@ export default function FormsPage() {
         setIsModalOpen(true);
     };
 
+    const handleView = (form: Form) => {
+        setViewingForm(form);
+    };
+
     const handleDelete = async (id: string) => {
         if (confirm("Êtes-vous sûr de vouloir supprimer ce formulaire ?")) {
             await deleteForm(id);
@@ -73,11 +100,38 @@ export default function FormsPage() {
     // Client-side filtering
     const filtered = forms
         .filter((f) => {
-            if (filterFormNumber && !f.formNumber?.toLowerCase().includes(filterFormNumber.toLowerCase()))
-                return false;
+            if (filterFormNumber) {
+                const term = filterFormNumber.toLowerCase().trim();
+                const matchFormNumber = f.formNumber?.toLowerCase().includes(term);
+                const matchId = f.id?.toLowerCase().includes(term);
+                if (!matchFormNumber && !matchId) return false;
+            }
             if (filterStatus && f.state !== filterStatus) return false;
             if (filterRollsSize && f.rollsSize !== filterRollsSize) return false;
             if (reprint && f.reprint !== true) return false;
+            
+            if (filterRepetition && f.repetition?.toString() !== filterRepetition.trim()) return false;
+            
+            if (filterDimensions) {
+                const dimStr = f.size?.width && f.size?.height ? `${f.size.width} × ${f.size.height}` : "";
+                if (!dimStr.toLowerCase().includes(filterDimensions.toLowerCase().trim())) return false;
+            }
+            
+            if (filterOrderItemId) {
+                const term = filterOrderItemId.toLowerCase().trim();
+                const hasOrder = f.orderItemIds?.some(id => id.toLowerCase().includes(term));
+                if (!hasOrder) return false;
+            }
+
+            if (filterQuality) {
+                const term = filterQuality.toLowerCase().trim();
+                const hasQuality = f.configurationProperties?.some(p => 
+                    p.type?.toUpperCase() === 'QUALITY' && 
+                    (p.code?.toLowerCase().includes(term) || p.label?.toLowerCase().includes(term))
+                );
+                if (!hasQuality) return false;
+            }
+            
             return true;
         })
         .sort((a, b) => {
@@ -122,26 +176,137 @@ export default function FormsPage() {
                     </div>
 
                     <div className="p-5">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                        {/* Row 1 */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Numéro de formulaire</label>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Form ID</label>
                                 <input
                                     type="text"
                                     placeholder="Rechercher"
                                     value={filterFormNumber}
                                     onChange={(e) => setFilterFormNumber(e.target.value)}
-                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 placeholder-gray-400"
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 placeholder-gray-300"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Statut</label>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Client</label>
+                                <input
+                                    type="text"
+                                    placeholder="Rechercher"
+                                    value={filterClient}
+                                    onChange={(e) => setFilterClient(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 placeholder-gray-300"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Qualité</label>
+                                <input
+                                    type="text"
+                                    placeholder="Rechercher"
+                                    value={filterQuality}
+                                    onChange={(e) => setFilterQuality(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 placeholder-gray-300"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Avec bordure</label>
+                                <div className="relative">
+                                    <select
+                                        value={filterWithBorder}
+                                        onChange={(e) => setFilterWithBorder(e.target.value)}
+                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 bg-white"
+                                    >
+                                        <option value="">Rechercher</option>
+                                        <option value="Oui">Oui</option>
+                                        <option value="Non">Non</option>
+                                    </select>
+                                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Numéro de commande</label>
+                                <input
+                                    type="text"
+                                    placeholder="Rechercher"
+                                    value={filterOrderNumber}
+                                    onChange={(e) => setFilterOrderNumber(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 placeholder-gray-300"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">ID de l&apos;article de commande</label>
+                                <input
+                                    type="text"
+                                    placeholder="Rechercher"
+                                    value={filterOrderItemId}
+                                    onChange={(e) => setFilterOrderItemId(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 placeholder-gray-300"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Row 2 */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Design ID</label>
+                                <input
+                                    type="text"
+                                    placeholder="Rechercher"
+                                    value={filterDesignId}
+                                    onChange={(e) => setFilterDesignId(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 placeholder-gray-300"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Répétition</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    placeholder="Rechercher"
+                                    value={filterRepetition}
+                                    onChange={(e) => setFilterRepetition(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 placeholder-gray-300"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Date requise (Début)</label>
+                                <input
+                                    type="date"
+                                    value={filterRequiredDateStart}
+                                    onChange={(e) => setFilterRequiredDateStart(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Date requise (Fin)</label>
+                                <input
+                                    type="date"
+                                    value={filterRequiredDateEnd}
+                                    onChange={(e) => setFilterRequiredDateEnd(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Dimensions</label>
+                                <input
+                                    type="text"
+                                    placeholder="ex: 120 x 80"
+                                    value={filterDimensions}
+                                    onChange={(e) => setFilterDimensions(e.target.value)}
+                                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-green-500 placeholder-gray-300"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Status</label>
                                 <div className="relative">
                                     <select
                                         value={filterStatus}
                                         onChange={(e) => setFilterStatus(e.target.value as FormState | "")}
-                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 focus:border-green-500 bg-white"
+                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 bg-white"
                                     >
-                                        <option value="">Tous</option>
+                                        <option value="">Rechercher</option>
                                         <option value="WAITING_FOR_MANUFACTURING">En attente</option>
                                         <option value="PLANNED">Planifié</option>
                                         <option value="IN_PROGRESS">En cours</option>
@@ -152,50 +317,35 @@ export default function FormsPage() {
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        {/* Row 3 */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Type de rouleau</label>
-                                <div className="relative">
-                                    <select
-                                        value={filterRollsSize}
-                                        onChange={(e) => setFilterRollsSize(e.target.value)}
-                                        className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 bg-white"
-                                    >
-                                        <option value="">Tous</option>
-                                        <option value="S">S (petit)</option>
-                                        <option value="M">M (moyen)</option>
-                                        <option value="XL">XL (grand)</option>
-                                    </select>
-                                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                                    </div>
-                                </div>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Reprint</label>
+                                <button
+                                    onClick={() => setReprint(!reprint)}
+                                    className={`w-11 h-6 rounded-full transition-colors relative flex items-center ${reprint ? "bg-green-500" : "bg-gray-300"}`}
+                                >
+                                    <span className={`block w-4 h-4 bg-white rounded-full shadow-sm transition-transform absolute left-1 ${reprint ? "translate-x-5" : "translate-x-0"}`} />
+                                </button>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-green-600 mb-1.5">Trier par</label>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Trier</label>
                                 <div className="relative">
                                     <select
                                         value={sortOrder}
                                         onChange={(e) => setSortOrder(e.target.value)}
                                         className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 bg-white"
                                     >
-                                        <option value="date_desc">Date décroissant</option>
-                                        <option value="date_asc">Date croissant</option>
+                                        <option value="date_desc">Croissant par Da...</option>
+                                        <option value="date_asc">Décroissant par Da...</option>
                                     </select>
                                     <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                            <label className="text-xs font-medium text-green-600">Reprint uniquement</label>
-                            <button
-                                onClick={() => setReprint(!reprint)}
-                                className={`w-11 h-6 rounded-full transition-colors relative flex items-center ${reprint ? "bg-green-500" : "bg-gray-300"}`}
-                            >
-                                <span className={`block w-4 h-4 bg-white rounded-full shadow-sm transition-transform absolute left-1 ${reprint ? "translate-x-5" : "translate-x-0"}`} />
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -232,6 +382,7 @@ export default function FormsPage() {
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-gray-100 text-gray-600 text-sm border-b">
+                                        <th className="py-3 px-4 font-semibold w-16 text-center">Vignette</th>
                                         <th className="py-3 px-4 font-semibold">N° Formulaire</th>
                                         <th className="py-3 px-4 font-semibold">Statut</th>
                                         <th className="py-3 px-4 font-semibold text-center">Répétition</th>
@@ -246,8 +397,25 @@ export default function FormsPage() {
                                 <tbody>
                                     {filtered.map((form) => (
                                         <tr key={form.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors last:border-0">
-                                            <td className="py-3 px-4 text-green-700 font-mono font-medium text-sm">
-                                                {form.formNumber || "—"}
+                                            <td className="py-2 px-4 text-center">
+                                                {form.thumbnail?.url ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img src={form.thumbnail.url} alt="Vignette" className="w-10 h-10 object-cover rounded shadow-sm border border-gray-200 mx-auto" />
+                                                ) : (
+                                                    <div className="w-10 h-10 bg-gray-100 rounded flex items-center justify-center mx-auto border border-gray-200 text-gray-400">
+                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0V20a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1h16a1 1 0 011 1v4" /></svg>
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td className="py-3 px-4 font-mono font-medium text-sm">
+                                                {form.formNumber ? (
+                                                    <button 
+                                                        onClick={() => handleView(form)}
+                                                        className="text-blue-600 hover:text-blue-800 font-bold hover:underline"
+                                                    >
+                                                        {form.formNumber}
+                                                    </button>
+                                                ) : "—"}
                                             </td>
                                             <td className="py-3 px-4">
                                                 {form.state ? (
@@ -266,12 +434,8 @@ export default function FormsPage() {
                                                     ? `${form.size.width} × ${form.size.height} ${form.size.unit || ""}`
                                                     : "—"}
                                             </td>
-                                            <td className="py-3 px-4">
-                                                {form.rollsSize ? (
-                                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
-                                                        {form.rollsSize}
-                                                    </span>
-                                                ) : "—"}
+                                            <td className="py-3 px-4 text-gray-600 text-sm">
+                                                {form.rollsSize || "—"}
                                             </td>
                                             <td className="py-3 px-4 text-center">
                                                 {form.reprint ? (
@@ -319,11 +483,18 @@ export default function FormsPage() {
                 </div>
             </div>
 
+            {/* Modals */}
             <FormModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onSave={loadForms}
                 form={selectedForm}
+            />
+            
+            <ViewFormModal
+                isOpen={!!viewingForm}
+                onClose={() => setViewingForm(null)}
+                form={viewingForm}
             />
         </div>
     );

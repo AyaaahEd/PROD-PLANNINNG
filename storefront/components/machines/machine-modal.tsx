@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import {
     Machine, CreateMachineRequest,
-    MachineProcessing, MachineSpeed, MachineWorkTimes, SpeedType,
-    createMachine, updateMachine
+    MachineProcessing, MachineProcessus, MachineStatus, MachineSpeed, MachineWorkTimes, SpeedType,
+    createMachine, updateMachine, deleteMachine
 } from "../../lib/api-machines";
 
 interface MachineModalProps {
@@ -17,6 +17,8 @@ interface MachineModalProps {
 const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 const SPEED_TYPES: SpeedType[] = ["SQUARE_METER_RANGE", "PIECES_RANGE", "METER", "METER_CIRCUMFERENCE"];
 const PROCESSING_TYPES: MachineProcessing[] = ["PRINTING", "CUTTING", "COATING", "SEWING", "PACKAGING"];
+const PROCESSUS_TYPES: MachineProcessus[] = ["FORM", "JOB", "BOTH"];
+const STATUS_TYPES: MachineStatus[] = ["OPERATIONAL", "MAINTENANCE", "OFFLINE"];
 
 const defaultSchedule = () => DAYS.map(day => ({ dayOfWeek: day, startTime: "08:00", endTime: "17:00", enabled: true }));
 
@@ -39,7 +41,10 @@ export function MachineModal({ isOpen, onClose, onSave, machine }: MachineModalP
     // Tab 1 - Basic info
     const [name, setName] = useState("");
     const [location, setLocation] = useState("");
+    const [status, setStatus] = useState<MachineStatus>("OPERATIONAL");
+    const [processus, setProcessus] = useState<MachineProcessus>("BOTH");
     const [processing, setProcessing] = useState<MachineProcessing>("PRINTING");
+    const [efficiency, setEfficiency] = useState("100");
     const [setupTime, setSetupTime] = useState("0");
     const [setupUnit, setSetupUnit] = useState("Minutes");
 
@@ -55,7 +60,10 @@ export function MachineModal({ isOpen, onClose, onSave, machine }: MachineModalP
         if (machine) {
             setName(machine.name);
             setLocation(machine.location || "");
+            setStatus(machine.status || "OPERATIONAL");
+            setProcessus(machine.processus || "BOTH");
             setProcessing(machine.processing || "PRINTING");
+            setEfficiency(machine.efficiency ? machine.efficiency.toString() : "100");
             setSetupTime(machine.setup?.setupTime?.toString() || "0");
             setSetupUnit(machine.setup?.unit || "Minutes");
 
@@ -83,7 +91,8 @@ export function MachineModal({ isOpen, onClose, onSave, machine }: MachineModalP
                 setSchedule(defaultSchedule());
             }
         } else {
-            setName(""); setLocation(""); setProcessing("PRINTING");
+            setName(""); setLocation(""); setStatus("OPERATIONAL"); setProcessus("BOTH");
+            setProcessing("PRINTING"); setEfficiency("100");
             setSetupTime("0"); setSetupUnit("Minutes");
             setSpeeds([{ qualityCode: "", speed: "", unit: "m/h", speedType: "METER", efficiency: "0.85", range: "" }]);
             setSchedule(defaultSchedule());
@@ -134,7 +143,10 @@ export function MachineModal({ isOpen, onClose, onSave, machine }: MachineModalP
         const payload: CreateMachineRequest = {
             name,
             location: location || undefined,
+            status,
+            processus,
             processing,
+            efficiency: efficiency ? parseFloat(efficiency) : undefined,
             setup: { setupTime: parseInt(setupTime) || 0, unit: setupUnit },
             speeds: validSpeeds,
             workTimes,
@@ -150,6 +162,21 @@ export function MachineModal({ isOpen, onClose, onSave, machine }: MachineModalP
             onClose();
         } catch (err) {
             setError("Échec de la sauvegarde. Vérifiez que le backend est disponible.");
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!machine || !confirm(`Êtes-vous sûr de vouloir supprimer la machine "${machine.name}" ?`)) return;
+        setLoading(true);
+        try {
+            await deleteMachine(machine.id);
+            onSave();
+            onClose();
+        } catch (err) {
+            setError("Échec de la suppression. Vérifiez que le backend est disponible.");
             console.error(err);
         } finally {
             setLoading(false);
@@ -221,17 +248,53 @@ export function MachineModal({ isOpen, onClose, onSave, machine }: MachineModalP
                                         className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none"
                                     />
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Type de traitement <span className="text-red-500">*</span></label>
-                                    <select
-                                        value={processing} required
-                                        onChange={e => setProcessing(e.target.value as MachineProcessing)}
-                                        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none bg-white"
-                                    >
-                                        {PROCESSING_TYPES.map(p => (
-                                            <option key={p} value={p}>{p}</option>
-                                        ))}
-                                    </select>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Type de machine <span className="text-red-500">*</span></label>
+                                        <select
+                                            value={processing} required
+                                            onChange={e => setProcessing(e.target.value as MachineProcessing)}
+                                            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none bg-white"
+                                        >
+                                            {PROCESSING_TYPES.map(p => (
+                                                <option key={p} value={p}>{p}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Statut <span className="text-red-500">*</span></label>
+                                        <select
+                                            value={status} required
+                                            onChange={e => setStatus(e.target.value as MachineStatus)}
+                                            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none bg-white"
+                                        >
+                                            {STATUS_TYPES.map(p => (
+                                                <option key={p} value={p}>{p}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Processus <span className="text-red-500">*</span></label>
+                                        <select
+                                            value={processus} required
+                                            onChange={e => setProcessus(e.target.value as MachineProcessus)}
+                                            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none bg-white"
+                                        >
+                                            {PROCESSUS_TYPES.map(p => (
+                                                <option key={p} value={p}>{p}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Efficacité (%)</label>
+                                        <input
+                                            type="number" min="0" max="100" value={efficiency}
+                                            onChange={e => setEfficiency(e.target.value)}
+                                            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-violet-500 outline-none"
+                                        />
+                                    </div>
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
@@ -383,6 +446,12 @@ export function MachineModal({ isOpen, onClose, onSave, machine }: MachineModalP
                             )}
                         </div>
                         <div className="flex gap-3">
+                            {machine && (
+                                <button type="button" onClick={handleDelete} disabled={loading}
+                                    className="px-4 py-2 text-sm text-red-600 border border-red-300 rounded-lg hover:bg-red-50 font-medium transition-colors disabled:opacity-50">
+                                    🗑 Supprimer
+                                </button>
+                            )}
                             <button type="button" onClick={onClose}
                                 className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 font-medium transition-colors" disabled={loading}>
                                 Annuler

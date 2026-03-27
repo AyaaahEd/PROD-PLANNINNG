@@ -22,6 +22,8 @@ public class Machine {
     private String name;
 
     private MachineStatus status;
+    private MachineProcessus processus;
+    private Double efficiency;
     private String location;
     private MachineProcessing processing; // Printing, Cutting, Coating, Sewing
     private MachineType machineType;
@@ -64,6 +66,22 @@ public class Machine {
 
     public void setStatus(MachineStatus status) {
         this.status = status;
+    }
+
+    public MachineProcessus getProcessus() {
+        return processus;
+    }
+
+    public void setProcessus(MachineProcessus processus) {
+        this.processus = processus;
+    }
+
+    public Double getEfficiency() {
+        return efficiency;
+    }
+
+    public void setEfficiency(Double efficiency) {
+        this.efficiency = efficiency;
     }
 
     public String getLocation() {
@@ -437,6 +455,12 @@ public class Machine {
         OPERATIONAL,
         MAINTENANCE,
         OFFLINE
+    }
+
+    public enum MachineProcessus {
+        FORM,
+        JOB,
+        BOTH
     }
 
     public enum MachineProcessing {

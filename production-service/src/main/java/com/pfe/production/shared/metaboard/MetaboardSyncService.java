@@ -52,18 +52,21 @@ public class MetaboardSyncService {
     private final OrderSourceRouter orderSourceRouter;
     private final FormService formService;
     private final OrderItemService orderItemService;
+    private final com.pfe.production.shared.aws.S3StorageService s3StorageService;
 
     public MetaboardSyncService(
             MetaboardFtpClient ftpClient,
             MetaboardXmlParser xmlParser,
             OrderSourceRouter orderSourceRouter,
             FormService formService,
-            OrderItemService orderItemService) {
+            OrderItemService orderItemService,
+            com.pfe.production.shared.aws.S3StorageService s3StorageService) {
         this.ftpClient = ftpClient;
         this.xmlParser = xmlParser;
         this.orderSourceRouter = orderSourceRouter;
         this.formService = formService;
         this.orderItemService = orderItemService;
+        this.s3StorageService = s3StorageService;
     }
 
     /**
@@ -118,14 +121,17 @@ public class MetaboardSyncService {
         // Process each placed object → create or find OrderItems
         List<String> orderItemIds = new ArrayList<>();
         for (ParsedPlacedObject po : parsedForm.placedObjects()) {
-            String orderItemId = processPlacedObject(po, parsedForm);
+            String orderItemId = processPlacedObject(po, parsedForm, extractDir);
             if (orderItemId != null) {
                 orderItemIds.add(orderItemId);
             }
         }
 
+        // Handle Form Thumbnail
+        String formThumbnailUrl = handleFormImage(extractDir, zipPath.getFileName().toString().replace(".zip", ""));
+
         // Create the Form
-        createFormFromParsed(parsedForm, orderItemIds, hasReprints(parsedForm));
+        createFormFromParsed(parsedForm, orderItemIds, hasReprints(parsedForm), formThumbnailUrl);
 
         // Cleanup extracted directory
         deleteDirectory(extractDir);
@@ -135,8 +141,11 @@ public class MetaboardSyncService {
      * Processes a single placed object — creates or finds the corresponding
      * OrderItem.
      */
-    private String processPlacedObject(ParsedPlacedObject po, ParsedForm form) {
+    private String processPlacedObject(ParsedPlacedObject po, ParsedForm form, Path extractDir) {
         String componentName = po.isReprint() ? po.originalComponentName() : po.componentName();
+
+        // Handle Image Resizing and Upload
+        String thumbnailUrl = handleImage(extractDir, componentName, po.isReprint());
 
         // Route to appropriate data source and fetch order data
         String orderNumber = orderSourceRouter.fetchOrderData(componentName);
@@ -156,14 +165,27 @@ public class MetaboardSyncService {
             return item.getId();
         }
 
+        List<com.pfe.production.domain.orderitem.OrderItem.ConfigurationProperty> itemConfig = new ArrayList<>();
+        if (form.quality() != null && !form.quality().isEmpty()) {
+            var prop = new com.pfe.production.domain.orderitem.OrderItem.ConfigurationProperty();
+            prop.setType("Quality");
+            prop.setCode(form.quality());
+            prop.setLabel(form.quality());
+            itemConfig.add(prop);
+        }
+
+        com.pfe.production.domain.orderitem.OrderItem.FileMeta thumbnail = new com.pfe.production.domain.orderitem.OrderItem.FileMeta();
+        thumbnail.setUrl(thumbnailUrl != null ? thumbnailUrl : "");
+        thumbnail.setPath("");
+
         // Create new OrderItem
         try {
             CreateOrderItemRequest request = new CreateOrderItemRequest(
                     componentName,
                     orderNumber,
-                    null, // thumbnail — could be set from PNG images in ZIP
-                    null, // promiseAvailableDate
-                    null // configurationProperties — would come from external APIs
+                    thumbnail,
+                     null, // promiseAvailableDate
+                    itemConfig
             );
 
             OrderItem created = orderItemService.createOrderItem(request);
@@ -180,7 +202,7 @@ public class MetaboardSyncService {
     /**
      * Creates a Form entity from the parsed Metaboard data.
      */
-    private void createFormFromParsed(ParsedForm parsed, List<String> orderItemIds, boolean isReprint) {
+    private void createFormFromParsed(ParsedForm parsed, List<String> orderItemIds, boolean isReprint, String thumbnailUrl) {
         Form.Size size = new Form.Size();
         size.setWidth(parsed.formWidth());
         size.setHeight(parsed.formHeight());
@@ -190,15 +212,24 @@ public class MetaboardSyncService {
         capacityTime.setPrintingTime(0);
         capacityTime.setCuttingTime(0);
 
-        // Default thumbnail (placeholder)
+        // Default thumbnail
         Form.FileMeta thumbnail = new Form.FileMeta();
-        thumbnail.setUrl("");
-        thumbnail.setFileName("metaboard-import");
+        thumbnail.setUrl(thumbnailUrl != null ? thumbnailUrl : "");
+        thumbnail.setFileName("metaboard-import.jpg");
 
         // Default steps (will be determined by workflow engine based on quality)
         List<Form.Step> steps = List.of(
                 createStep("PRINTING", 1),
                 createStep("CUTTING", 2));
+
+        List<com.pfe.production.domain.form.Form.ConfigurationProperty> formConfig = new ArrayList<>();
+        if (parsed.quality() != null && !parsed.quality().isEmpty()) {
+            var prop = new com.pfe.production.domain.form.Form.ConfigurationProperty();
+            prop.setType("Quality");
+            prop.setCode(parsed.quality());
+            prop.setLabel(parsed.quality());
+            formConfig.add(prop);
+        }
 
         CreateFormRequest request = new CreateFormRequest(
                 thumbnail,
@@ -207,7 +238,7 @@ public class MetaboardSyncService {
                 capacityTime,
                 steps,
                 orderItemIds,
-                List.of(), // configurationProperties — would be populated from external APIs
+                formConfig,
                 isReprint);
 
         try {
@@ -229,6 +260,73 @@ public class MetaboardSyncService {
 
     private boolean hasReprints(ParsedForm form) {
         return form.placedObjects().stream().anyMatch(ParsedPlacedObject::isReprint);
+    }
+
+    // ===== Image Processing Utilities =====
+
+    private String handleImage(Path extractDir, String orderItemId, boolean isReprint) {
+        String suffix = isReprint ? "_R" : ""; // Simplification for reprint suffix
+        String filename = orderItemId + suffix + "_0001.png";
+        Path imagePath = extractDir.resolve(filename);
+
+        if (!Files.exists(imagePath)) {
+            // Try without suffix
+            filename = orderItemId + "_0001.png";
+            imagePath = extractDir.resolve(filename);
+            if (!Files.exists(imagePath)) {
+                log.warn("OrderItem image not found: {}", filename);
+                return null;
+            }
+        }
+
+        try {
+            File resizedFile = resizeImageIfLarge(imagePath.toFile(), 1000);
+            try (InputStream is = new FileInputStream(resizedFile)) {
+                return s3StorageService.upload("pp/order_item/" + filename, is, "image/png");
+            }
+        } catch (Exception e) {
+            log.error("Failed to process order item image: {}", filename, e);
+            return null;
+        }
+    }
+
+    private String handleFormImage(Path extractDir, String formNumber) {
+        String filename = formNumber + "_01.jpg";
+        Path imagePath = extractDir.resolve(filename);
+
+        if (!Files.exists(imagePath)) {
+            log.warn("Form image not found: {}", filename);
+            return null;
+        }
+
+        try {
+            File resizedFile = resizeImageIfLarge(imagePath.toFile(), 1000);
+            try (InputStream is = new FileInputStream(resizedFile)) {
+                return s3StorageService.upload("pp/form/" + filename, is, "image/jpeg");
+            }
+        } catch (Exception e) {
+            log.error("Failed to process form image: {}", filename, e);
+            return null;
+        }
+    }
+
+    private File resizeImageIfLarge(File originalFile, int maxWidth) throws IOException {
+        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(originalFile);
+        if (img == null || img.getWidth() <= maxWidth) {
+            return originalFile;
+        }
+
+        int newHeight = (int) ((double) img.getHeight() / img.getWidth() * maxWidth);
+        java.awt.image.BufferedImage resized = new java.awt.image.BufferedImage(maxWidth, newHeight,
+                img.getType() == 0 ? java.awt.image.BufferedImage.TYPE_INT_ARGB : img.getType());
+        java.awt.Graphics2D g2d = resized.createGraphics();
+        g2d.drawImage(img, 0, 0, maxWidth, newHeight, null);
+        g2d.dispose();
+
+        String ext = originalFile.getName().toLowerCase().endsWith(".png") ? "png" : "jpg";
+        File resizedFile = new File(originalFile.getParent(), "resized_" + originalFile.getName());
+        javax.imageio.ImageIO.write(resized, ext, resizedFile);
+        return resizedFile;
     }
 
     // ===== File Utilities =====

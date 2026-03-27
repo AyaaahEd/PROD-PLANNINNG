@@ -17,6 +17,8 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
     const [quantity, setQuantity] = useState(1);
     const [machineId, setMachineId] = useState("");
     const [plannedDate, setPlannedDate] = useState(selectedDate);
+    const [startTime, setStartTime] = useState("");
+    const [endTime, setEndTime] = useState("");
     const [notes, setNotes] = useState("");
     const [status, setStatus] = useState<PlanningEntry["status"]>("planned");
     const [saving, setSaving] = useState(false);
@@ -46,6 +48,8 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                 machineId,
                 machineName: selectedMachine?.name || "Inconnue",
                 plannedDate,
+                startTime: startTime || undefined,
+                endTime: endTime || undefined,
                 status,
                 notes: notes.trim() || undefined,
             });
@@ -54,6 +58,8 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
             setProductName("");
             setQuantity(1);
             setMachineId("");
+            setStartTime("");
+            setEndTime("");
             setNotes("");
             setStatus("planned");
             onClose();
@@ -163,6 +169,28 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                                 <option value="completed">Terminé</option>
                                 <option value="cancelled">Annulé</option>
                             </select>
+                        </div>
+                    </div>
+
+                    {/* Time (side by side) */}
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-green-700 mb-1">Heure de début</label>
+                            <input
+                                type="time"
+                                value={startTime}
+                                onChange={(e) => setStartTime(e.target.value)}
+                                className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-green-700 mb-1">Heure de fin</label>
+                            <input
+                                type="time"
+                                value={endTime}
+                                onChange={(e) => setEndTime(e.target.value)}
+                                className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                            />
                         </div>
                     </div>
 

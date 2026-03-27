@@ -9,11 +9,13 @@ import java.util.List;
  * @param formWidth       width of the print sheet in centimeters
  * @param formHeight      height of the print sheet in centimeters
  * @param repetitionCount number of repetitions (from Metaboard FlatToPlan API)
+ * @param Grade           quality/grade from Metaboard (e.g. UNCOATED)
  * @param placedObjects   list of order items placed on this print sheet
  */
 public record ParsedForm(
         double formWidth,
         double formHeight,
         int repetitionCount,
+        String quality,
         List<ParsedPlacedObject> placedObjects) {
 }

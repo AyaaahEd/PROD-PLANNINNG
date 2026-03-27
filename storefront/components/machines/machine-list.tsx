@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Machine, MachineStatus, MachineProcessing, fetchMachines, deleteMachine } from "../../lib/api-machines";
+import { Machine, MachineStatus, MachineProcessing, MachineProcessus, fetchMachines, deleteMachine } from "../../lib/api-machines";
 import { MachineModal } from "./machine-modal";
 
 const STATUS_CONFIG: Record<MachineStatus, { label: string; color: string }> = {
@@ -16,6 +16,12 @@ const PROCESSING_LABELS: Record<MachineProcessing, string> = {
     COATING:   "Enduction",
     SEWING:    "Couture",
     PACKAGING: "Emballage",
+};
+
+const PROCESSUS_LABELS: Record<MachineProcessus, string> = {
+    FORM: "Formulaire",
+    JOB: "Job",
+    BOTH: "Les deux"
 };
 
 export function MachineList() {
@@ -109,7 +115,7 @@ export function MachineList() {
                                     <th className="text-left py-4 px-6 font-semibold text-gray-600">Nom</th>
                                     <th className="text-center py-4 px-6 font-semibold text-gray-600">Date de création</th>
                                     <th className="text-center py-4 px-6 font-semibold text-gray-600">Emplacement</th>
-                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Status</th>
+                                    <th className="text-center py-4 px-6 font-semibold text-gray-600">Statut</th>
                                     <th className="text-center py-4 px-6 font-semibold text-gray-600">Action</th>
                                 </tr>
                             </thead>
@@ -122,12 +128,15 @@ export function MachineList() {
                                             <td className="py-4 px-6 text-center text-gray-500 text-sm">{formatDate(machine.createdAt)}</td>
                                             <td className="py-4 px-6 text-center text-gray-600">{machine.location || "Interne"}</td>
                                             <td className="py-4 px-6 text-center">
-                                                <div className="flex justify-center">
-                                                    <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                                                        <circle cx="12" cy="12" r="10" />
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4" />
-                                                    </svg>
-                                                </div>
+                                                {statusCfg ? (
+                                                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusCfg.color}`}>
+                                                        {statusCfg.label}
+                                                    </span>
+                                                ) : (
+                                                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+                                                        Inconnu
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="py-4 px-6 text-center">
                                                 <div className="flex items-center justify-center gap-4">

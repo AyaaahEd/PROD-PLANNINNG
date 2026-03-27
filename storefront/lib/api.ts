@@ -42,15 +42,16 @@ export async function loginUser(data: { username: string; password: string }): P
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: body.toString(),
         });
-    } catch {
+    } catch (err: any) {
+        console.error("fetch(/api/auth/token) failed with:", err);
         throw new Error(
-            "Impossible de joindre Keycloak (http://localhost:8080). Vérifiez que le serveur est démarré."
+            `Impossible de joindre le serveur d'authentification (Next.js route proxy failed: ${err.message || 'Network Error'})`
         );
     }
 
     if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
-        const description: string = payload.error_description || "Identifiants invalides";
+        const description: string = payload.error_description || payload.error || "Identifiants invalides";
         throw new Error(description);
     }
 

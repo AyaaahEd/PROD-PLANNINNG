@@ -63,7 +63,16 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
     function getEntriesForMachineAndColumn(machineId: string, columnKey: string): PlanningEntry[] {
         return entries.filter((e) => {
             if (e.machineId !== machineId) return false;
-            if (viewMode === "day") return e.plannedDate === selectedDate;
+            if (viewMode === "day") {
+                if (e.plannedDate !== selectedDate) return false;
+                if (!e.startTime) return true;
+                
+                const columnHour = parseInt(columnKey.substring(1));
+                const startHour = e.startTime ? parseInt(e.startTime.split(':')[0] || '0') : 0;
+                const endHour = e.endTime ? parseInt(e.endTime.split(':')[0] || startHour.toString()) : startHour;
+                
+                return columnHour >= startHour && columnHour <= endHour;
+            }
             return e.plannedDate === columnKey;
         });
     }
@@ -128,11 +137,12 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                                     >
                                         {cellEntries.map((entry) => {
                                             const config = STATUS_CONFIG[entry.status];
+                                            const timeStr = entry.startTime && entry.endTime ? ` [${entry.startTime} - ${entry.endTime}]` : entry.startTime ? ` [${entry.startTime}]` : "";
                                             return (
                                                 <div
                                                     key={entry.id}
                                                     className={`${config.bg} ${config.border} border rounded m-0.5 group/entry relative overflow-hidden`}
-                                                    title={`${entry.productName} (x${entry.quantity}) — ${config.label}`}
+                                                    title={`${entry.productName} (x${entry.quantity})${timeStr} — ${config.label}`}
                                                 >
                                                     <div className="flex items-center gap-1 px-1.5 py-1">
                                                         <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${config.dot}`} />

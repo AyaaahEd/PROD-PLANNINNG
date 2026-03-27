@@ -7,6 +7,12 @@ import java.util.List;
 public record CreateMachineRequest(
         @NotEmpty(message = "Name is required") String name,
 
+        Machine.MachineStatus status,
+
+        Machine.MachineProcessus processus,
+
+        Double efficiency,
+
         String location,
 
         @NotNull(message = "Processing type is required") Machine.MachineProcessing processing,

@@ -17,12 +17,12 @@ public class MachineController {
     }
 
     @PostMapping
-    public ResponseEntity<MachineResponse> createMachine(@Valid @RequestBody CreateMachineRequest request) {
+    public ResponseEntity<?> createMachine(@Valid @RequestBody CreateMachineRequest request) {
         try {
             Machine machine = machineService.createMachine(request);
             return ResponseEntity.ok(MachineResponse.fromEntity(machine));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
         }
     }
 
