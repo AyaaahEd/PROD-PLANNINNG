@@ -121,6 +121,8 @@ public class TestDataGenerator {
         version.setFormId(savedForm.getId());
         version.setFormNumber(formNumber);
         version.setVersionNumber(1);
+        version.setQuality(quality);
+        version.setHasBorder(hasBorder);
         version.setState(FormVersion.FormVersionState.WAITING_FOR_MANUFACTURING);
         version.setRepetition(form.getRepetition());
         version.setDeleted(false);

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { FilterBar } from "../../components/planning/filter-bar";
 import { TimelineGrid } from "../../components/planning/timeline-grid";
 import { AddProductModal } from "../../components/planning/add-product-modal";
+import { EntryDetailModal } from "../../components/planning/entry-detail-modal";
 import { Machine, fetchMachines } from "../../lib/api-machines";
 import { PlanningEntry, getPlanningEntries } from "../../lib/api-production";
 
@@ -22,6 +23,7 @@ export default function PlanningPage() {
     const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0] || "");
     const [viewMode, setViewMode] = useState<ViewMode>("day");
     const [showAddModal, setShowAddModal] = useState(false);
+    const [selectedEntry, setSelectedEntry] = useState<PlanningEntry | null>(null);
 
     const loadEntries = useCallback(() => {
         setEntries(getPlanningEntries());
@@ -153,6 +155,7 @@ export default function PlanningPage() {
                         entries={entries}
                         onEntriesChange={loadEntries}
                         onAddProduct={() => setShowAddModal(true)}
+                        onEntryClick={(entry) => setSelectedEntry(entry)}
                     />
                 )}
             </div>
@@ -173,6 +176,12 @@ export default function PlanningPage() {
                 machines={machines}
                 selectedDate={selectedDate}
                 onEntryAdded={() => { loadEntries(); }}
+            />
+
+            {/* Entry Detail Modal */}
+            <EntryDetailModal
+                entry={selectedEntry}
+                onClose={() => setSelectedEntry(null)}
             />
         </div>
     );

@@ -27,6 +27,20 @@ public class FormVersionController {
         }
     }
 
+    @GetMapping
+    public ResponseEntity<List<FormVersionResponse>> getAllVersions() {
+        List<FormVersionResponse> versions = formVersionService.getAllVersions().stream()
+                .map(FormVersionResponse::fromEntity)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(versions);
+    }
+
+    @PostMapping("/bulk")
+    public ResponseEntity<BulkFormVersionResult> bulkCreate(@Valid @RequestBody BulkCreateFormVersionRequest request) {
+        BulkFormVersionResult result = formVersionService.bulkCreateVersions(request);
+        return ResponseEntity.ok(result);
+    }
+
     @GetMapping("/form/{formId}")
     public ResponseEntity<List<FormVersionResponse>> getVersionsByFormId(@PathVariable String formId) {
         List<FormVersionResponse> versions = formVersionService.getVersionsByFormId(formId).stream()

@@ -14,6 +14,8 @@ public interface FormVersionRepository extends MongoRepository<FormVersion, Stri
 
     Optional<FormVersion> findByFormIdAndVersionNumber(String formId, Integer versionNumber);
 
-    @org.springframework.data.mongodb.repository.Query("{ 'planning.machineId': ?0, 'planning.startDate': { $lt: ?2 }, 'planning.endDate': { $gt: ?1 } }")
-    boolean existsOverlappingPlanning(String machineId, java.time.LocalDateTime start, java.time.LocalDateTime end);
+    @org.springframework.data.mongodb.repository.Query(value = "{ 'planning.machineId': ?0, 'planning.startDate': { $lt: ?2 }, 'planning.endDate': { $gt: ?1 } }", count = true)
+    long countOverlappingPlanning(String machineId, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    List<FormVersion> findAllByDeletedFalseOrderByCreatedAtDesc();
 }

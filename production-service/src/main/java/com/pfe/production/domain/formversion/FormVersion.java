@@ -25,6 +25,8 @@ public class FormVersion {
     private String groupedId; // Links related form versions
     private List<String> rollsOutIds;
     private Boolean deleted = false;
+    private String quality;
+    private Boolean hasBorder;
     private String createdBy;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -150,6 +152,22 @@ public class FormVersion {
         this.deleted = deleted;
     }
 
+    public String getQuality() {
+        return quality;
+    }
+
+    public void setQuality(String quality) {
+        this.quality = quality;
+    }
+
+    public Boolean getHasBorder() {
+        return hasBorder;
+    }
+
+    public void setHasBorder(Boolean hasBorder) {
+        this.hasBorder = hasBorder;
+    }
+
     public String getCreatedBy() {
         return createdBy;
     }
@@ -261,6 +279,7 @@ public class FormVersion {
     public static class Planning {
         private String machineId;
         private String machineName;
+        private String machineLocation;
         private LocalDateTime startDate;
         private LocalDateTime endDate;
         private Integer plannedQuantity;
@@ -281,6 +300,14 @@ public class FormVersion {
 
         public void setMachineName(String machineName) {
             this.machineName = machineName;
+        }
+
+        public String getMachineLocation() {
+            return machineLocation;
+        }
+
+        public void setMachineLocation(String machineLocation) {
+            this.machineLocation = machineLocation;
         }
 
         public LocalDateTime getStartDate() {

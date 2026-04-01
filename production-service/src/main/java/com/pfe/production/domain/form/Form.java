@@ -194,7 +194,7 @@ public class Form {
     }
 
     /**
-     * Checks if this form can be deleted (no active jobs).
+     * Checks if this form can be deleted (no active job
      */
     public boolean canBeDeleted(java.util.Collection<?> activeJobs) {
         return !Boolean.TRUE.equals(deleted) && (activeJobs == null || activeJobs.isEmpty());
@@ -224,6 +224,26 @@ public class Form {
                 capacityTime.setPrintingTime(1);
             }
         }
+    }
+
+    public String getQuality() {
+        if (configurationProperties == null)
+            return "Unknown";
+        return configurationProperties.stream()
+                .filter(cp -> "quality".equalsIgnoreCase(cp.getCode()) || "Quality".equalsIgnoreCase(cp.getType()))
+                .map(ConfigurationProperty::getLabel)
+                .findFirst()
+                .orElse("Unknown");
+    }
+
+    public Boolean getHasBorder() {
+        if (configurationProperties == null)
+            return false;
+        return configurationProperties.stream()
+                .filter(cp -> "border".equalsIgnoreCase(cp.getCode()) || "Border".equalsIgnoreCase(cp.getType()))
+                .map(cp -> "true".equalsIgnoreCase(cp.getLabel()) || "yes".equalsIgnoreCase(cp.getLabel()))
+                .findFirst()
+                .orElse(false);
     }
 
     // Nested Classes

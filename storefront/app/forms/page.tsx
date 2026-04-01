@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Form, fetchForms, deleteForm, FormState } from "../../lib/api-production";
+import { useSearchParams, useRouter } from "next/navigation";
+import { Form, fetchForms, deleteForm, updateForm, createFormVersion, FormState } from "../../lib/api-production";
 import { FormModal } from "../../components/forms/form-modal";
 import { ViewFormModal } from "../../components/forms/view-form-modal";
+import { BulkPlanningView } from "../../components/forms/BulkPlanningView";
 import { useAuth } from "../../lib/auth-context";
 
 const STATE_LABELS: Record<FormState, string> = {
@@ -23,12 +24,15 @@ const STATE_COLORS: Record<FormState, string> = {
 };
 
 export default function FormsPage() {
+    const router = useRouter();
     const [reprint, setReprint] = useState(false);
     const [forms, setForms] = useState<Form[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedForm, setSelectedForm] = useState<Form | null>(null);
     const [viewingForm, setViewingForm] = useState<Form | null>(null);
+    const [selectedFormIds, setSelectedFormIds] = useState<string[]>([]);
+    const [isBulkPlanning, setIsBulkPlanning] = useState(false);
     const { isAuthenticated } = useAuth();
     const searchParams = useSearchParams();
 
@@ -139,6 +143,45 @@ export default function FormsPage() {
             const db = b.createdAt ? new Date(b.createdAt).getTime() : 0;
             return sortOrder === "date_asc" ? da - db : db - da;
         });
+
+    const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.checked) {
+            setSelectedFormIds(filtered.map(f => f.id));
+        } else {
+            setSelectedFormIds([]);
+        }
+    };
+
+    const handleSelectForm = (id: string, checked: boolean) => {
+        if (checked) {
+            setSelectedFormIds(prev => [...prev, id]);
+        } else {
+            setSelectedFormIds(prev => prev.filter(formId => formId !== id));
+        }
+    };
+
+    const handleBulkPlanFormVersion = () => {
+        if (selectedFormIds.length === 0) return;
+        setIsBulkPlanning(true);
+    };
+
+    if (isBulkPlanning) {
+        const selectedForms = forms.filter(f => selectedFormIds.includes(f.id));
+        return (
+            <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)]">
+                <BulkPlanningView 
+                    selectedForms={selectedForms}
+                    onCancel={() => setIsBulkPlanning(false)}
+                    onSuccess={() => {
+                        setIsBulkPlanning(false);
+                        setSelectedFormIds([]);
+                        loadForms();
+                        router.push('/form-versions');
+                    }}
+                />
+            </div>
+        );
+    }
 
     return (
         <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)] bg-gray-50 flex flex-col">
@@ -357,11 +400,15 @@ export default function FormsPage() {
                             {loading ? "Chargement..." : `${filtered.length} résultat(s) trouvé(s)`}
                         </h2>
                         <div className="flex items-center gap-2">
-                            <button className="flex items-center gap-2 bg-[#5bc0de] hover:bg-[#46b8da] text-white px-4 py-2 text-sm font-medium transition-colors rounded">
+                            <button 
+                                onClick={handleBulkPlanFormVersion}
+                                disabled={selectedFormIds.length === 0}
+                                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors rounded ${selectedFormIds.length > 0 ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                            >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
-                                Bulk plan (0)
+                                Bulk Plan Form Version ({selectedFormIds.length})
                             </button>
                         </div>
                     </div>
@@ -382,6 +429,14 @@ export default function FormsPage() {
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-gray-100 text-gray-600 text-sm border-b">
+                                        <th className="py-3 px-4 font-semibold w-8 text-center">
+                                            <input 
+                                                type="checkbox" 
+                                                className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                                                checked={filtered.length > 0 && selectedFormIds.length === filtered.length}
+                                                onChange={handleSelectAll}
+                                            />
+                                        </th>
                                         <th className="py-3 px-4 font-semibold w-16 text-center">Vignette</th>
                                         <th className="py-3 px-4 font-semibold">N° Formulaire</th>
                                         <th className="py-3 px-4 font-semibold">Statut</th>
@@ -396,7 +451,15 @@ export default function FormsPage() {
                                 </thead>
                                 <tbody>
                                     {filtered.map((form) => (
-                                        <tr key={form.id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors last:border-0">
+                                        <tr key={form.id} className={`border-b border-gray-50 transition-colors last:border-0 ${selectedFormIds.includes(form.id) ? 'bg-green-50' : 'hover:bg-gray-50'}`}>
+                                            <td className="py-2 px-4 text-center">
+                                                <input 
+                                                    type="checkbox" 
+                                                    className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                                                    checked={selectedFormIds.includes(form.id)}
+                                                    onChange={(e) => handleSelectForm(form.id, e.target.checked)}
+                                                />
+                                            </td>
                                             <td className="py-2 px-4 text-center">
                                                 {form.thumbnail?.url ? (
                                                     // eslint-disable-next-line @next/next/no-img-element

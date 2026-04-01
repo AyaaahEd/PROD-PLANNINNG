@@ -74,10 +74,22 @@ export interface CreateFormRequest {
 export interface FormVersion {
     id: string;
     formId: string;
-    version: number;
-    state: "DRAFT" | "ACTIVE" | "ARCHIVED";
-    planningFile?: any;
-    stepTracking?: any[];
+    formNumber: string;
+    versionNumber: number;
+    state: "WAITING_FOR_MANUFACTURING" | "PLANNED" | "IN_PROGRESS" | "DONE";
+    repetition?: number;
+    planning?: {
+        machineId?: string;
+        machineName?: string;
+        machineLocation?: string;
+        startDate?: string;
+        endDate?: string;
+        plannedQuantity?: number;
+        status?: string;
+    };
+    rollsOutIds?: string[];
+    quality?: string;
+    hasBorder?: boolean;
     createdAt?: string;
     updatedAt?: string;
 }
@@ -85,6 +97,31 @@ export interface FormVersion {
 export interface CreateFormVersionRequest {
     formId: string;
     metaboardXml?: string;
+}
+
+export interface BulkCreateFormVersionRequest {
+    formIds: string[];
+    startDate?: string; // LocalDateTime string iso
+    machineId?: string;
+    machineName?: string;
+    machineLocation?: string;
+    plannedQuantity?: number;
+    targetState?: FormVersion["state"];
+}
+
+export interface BulkFormVersionError {
+    formId: string;
+    formNumber: string;
+    reason: string;
+}
+
+export interface BulkFormVersionResult {
+    created: FormVersion[];
+    errors: BulkFormVersionError[];
+    totalRequested: number;
+    totalCreated: number;
+    totalFailed: number;
+    processedAt: string;
 }
 
 // ─── OrderItem Types ──────────────────────────────────────────
@@ -215,6 +252,62 @@ export async function createFormVersion(request: CreateFormVersionRequest): Prom
     if (!res.ok) throw new Error("Failed to create form version");
     return res.json();
 }
+
+export async function getFormVersions(): Promise<FormVersion[]> {
+    const res = await apiFetch(`${API_URL}/form-versions`);
+    if (!res.ok) throw new Error("Failed to fetch form versions");
+    return res.json();
+}
+
+export async function deleteFormVersion(id: string): Promise<void> {
+    const res = await apiFetch(`${API_URL}/form-versions/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error("Failed to delete form version");
+}
+
+export async function bulkPlanFormVersions(request: BulkCreateFormVersionRequest): Promise<BulkFormVersionResult> {
+    console.log(`[api-production] Bulk planning versions for ${request.formIds.length} forms...`, request);
+    const res = await apiFetch(`${API_URL}/form-versions/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const errorText = await res.text();
+        console.error("[api-production] Bulk planning failed:", res.status, res.statusText, errorText);
+        throw new Error(`Failed to perform bulk planning: ${res.status} ${errorText}`);
+    }
+    return res.json();
+}
+
+// ─── RollsOut API ─────────────────────────────────────────────
+export interface CreateRollsOutRequest {
+    rollsOutNumber: string;
+    formVersionId: string;
+    formNumber: string;
+    pdfPath?: string;
+}
+
+export interface RollsOutResponse {
+    id: string;
+    rollsOutNumber: string;
+    formVersionId: string;
+    formNumber: string;
+    state: string;
+    pdfPath?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export async function createRollsOut(request: CreateRollsOutRequest): Promise<RollsOutResponse> {
+    const res = await apiFetch(`${API_URL}/rolls-out`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) throw new Error("Failed to create rolls out");
+    return res.json();
+}
+
 
 // ─── OrderItem API ────────────────────────────────────────────
 export async function fetchOrderItems(): Promise<OrderItem[]> {
@@ -395,3 +488,87 @@ export function deletePlanningEntry(id: string): void {
     const entries = getPlanningEntries().filter((e) => e.id !== id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 }
+
+/**
+ * Converts "HH:MM" to total minutes since midnight.
+ */
+function toMinutes(time: string): number {
+    const parts = time.split(":");
+    return (parseInt(parts[0] ?? "0", 10) * 60) + parseInt(parts[1] ?? "0", 10);
+}
+
+/**
+ * Converts minutes since midnight back to "HH:MM".
+ */
+export function minutesToTime(mins: number): string {
+    const h = Math.floor(mins / 60) % 24;
+    const m = mins % 60;
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+}
+
+export interface ConflictResult {
+    /** true if there is at least one overlapping entry */
+    hasConflict: boolean;
+    /** The entry that causes the latest overlap */
+    conflictingEntry: PlanningEntry | null;
+    /** Suggested new startTime (= end of the latest conflicting entry) */
+    suggestedStartTime: string | null;
+    /** Suggested new endTime (same duration as original, shifted) */
+    suggestedEndTime: string | null;
+}
+
+/**
+ * Checks whether a new planning entry would overlap with any existing entry
+ * on the same machine and date. If it does, returns adjusted start/end times
+ * that come right after the latest conflict.
+ */
+export function checkPlanningConflict(
+    machineId: string,
+    plannedDate: string,
+    startTime: string,
+    endTime: string,
+    excludeId?: string
+): ConflictResult {
+    const entries = getPlanningEntries().filter(
+        (e) =>
+            e.machineId === machineId &&
+            e.plannedDate === plannedDate &&
+            e.startTime &&
+            e.endTime &&
+            e.id !== excludeId
+    );
+
+    const newStart = toMinutes(startTime);
+    const newEnd = toMinutes(endTime);
+    const duration = newEnd - newStart;
+
+    let latestConflictEnd = -1;
+    let conflictingEntry: PlanningEntry | null = null;
+
+    for (const e of entries) {
+        const eStart = toMinutes(e.startTime!);
+        const eEnd = toMinutes(e.endTime!);
+        // Overlap: new interval and existing interval intersect
+        if (newStart < eEnd && newEnd > eStart) {
+            if (eEnd > latestConflictEnd) {
+                latestConflictEnd = eEnd;
+                conflictingEntry = e;
+            }
+        }
+    }
+
+    if (latestConflictEnd === -1) {
+        return { hasConflict: false, conflictingEntry: null, suggestedStartTime: null, suggestedEndTime: null };
+    }
+
+    const suggestedStart = latestConflictEnd;
+    const suggestedEnd = suggestedStart + (duration > 0 ? duration : 60);
+
+    return {
+        hasConflict: true,
+        conflictingEntry,
+        suggestedStartTime: minutesToTime(suggestedStart),
+        suggestedEndTime: minutesToTime(suggestedEnd),
+    };
+}
+

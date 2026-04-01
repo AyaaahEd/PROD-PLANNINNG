@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Machine } from "../../lib/api-machines";
-import { PlanningEntry, savePlanningEntry } from "../../lib/api-production";
+import { PlanningEntry, savePlanningEntry, checkPlanningConflict, ConflictResult } from "../../lib/api-production";
 
 interface AddProductModalProps {
     isOpen: boolean;
@@ -23,6 +23,8 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
     const [status, setStatus] = useState<PlanningEntry["status"]>("planned");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
+    const [conflict, setConflict] = useState<ConflictResult | null>(null);
+    const [confirming, setConfirming] = useState(false);
 
     if (!isOpen) return null;
 
@@ -37,6 +39,19 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
         if (!machineId) {
             setError("Veuillez sélectionner une machine");
             return;
+        }
+
+        // ── Conflict detection (only when times are provided) ──
+        if (startTime && endTime && !confirming) {
+            const result = checkPlanningConflict(machineId, plannedDate, startTime, endTime);
+            if (result.hasConflict) {
+                // Auto-adjust times and ask for confirmation
+                setConflict(result);
+                setStartTime(result.suggestedStartTime ?? startTime);
+                setEndTime(result.suggestedEndTime ?? endTime);
+                setConfirming(true);
+                return;
+            }
         }
 
         setSaving(true);
@@ -62,6 +77,8 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
             setEndTime("");
             setNotes("");
             setStatus("planned");
+            setConflict(null);
+            setConfirming(false);
             onClose();
         } catch {
             setError("Erreur lors de l'enregistrement");
@@ -99,6 +116,35 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
 
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                {/* Conflict Warning Banner */}
+                    {conflict && conflict.hasConflict && (
+                        <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-sm">
+                            <div className="flex items-start gap-2">
+                                <svg className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <div className="flex-1">
+                                    <p className="font-bold text-amber-700">Conflit de créneau détecté !</p>
+                                    <p className="text-amber-600 mt-0.5">
+                                        <span className="font-semibold">{conflict.conflictingEntry?.productName}</span>
+                                        {" "}est déjà planifié de{" "}
+                                        <span className="font-semibold">{conflict.conflictingEntry?.startTime}</span>
+                                        {" "}à{" "}
+                                        <span className="font-semibold">{conflict.conflictingEntry?.endTime}</span>
+                                        {" "}sur cette machine.
+                                    </p>
+                                    <p className="text-amber-700 font-medium mt-1.5">
+                                        ✅ Votre produit a été automatiquement reprogrammé à :
+                                        <span className="ml-1 px-2 py-0.5 bg-amber-200 rounded-full font-bold">
+                                            {startTime} → {endTime}
+                                        </span>
+                                    </p>
+                                    <p className="text-amber-600 text-xs mt-1">Cliquez sur <strong>Confirmer</strong> pour enregistrer avec ce nouveau créneau.</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {error && (
                         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600">
                             {error}
@@ -210,7 +256,11 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                     <div className="flex gap-3 pt-2">
                         <button
                             type="button"
-                            onClick={onClose}
+                            onClick={() => {
+                                setConflict(null);
+                                setConfirming(false);
+                                onClose();
+                            }}
                             className="flex-1 py-2.5 px-4 rounded-xl border border-gray-300 text-sm font-medium text-green-700 hover:bg-gray-50 transition-all"
                         >
                             Annuler
@@ -218,12 +268,23 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                         <button
                             type="submit"
                             disabled={saving}
-                            className="flex-1 py-2.5 px-4 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 shadow-md shadow-indigo-500/20 transition-all transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
+                            className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium text-white shadow-md transition-all transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 ${
+                                confirming
+                                    ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 shadow-amber-500/20"
+                                    : "bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 shadow-indigo-500/20"
+                            }`}
                         >
                             {saving ? (
                                 <span className="flex items-center justify-center gap-2">
                                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                                     Enregistrement...
+                                </span>
+                            ) : confirming ? (
+                                <span className="flex items-center justify-center gap-1.5">
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    Confirmer le nouveau créneau
                                 </span>
                             ) : (
                                 "Enregistrer"

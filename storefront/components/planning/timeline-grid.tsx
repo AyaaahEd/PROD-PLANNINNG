@@ -12,6 +12,8 @@ interface TimelineGridProps {
     entries: PlanningEntry[];
     onEntriesChange: () => void;
     onAddProduct: () => void;
+    onEntryClick: (entry: PlanningEntry) => void;
+    onCellClick?: (machine: Machine, date: string, hour: number) => void;
 }
 
 const STATUS_CONFIG: Record<PlanningEntry["status"], { bg: string; border: string; text: string; dot: string; label: string }> = {
@@ -23,7 +25,7 @@ const STATUS_CONFIG: Record<PlanningEntry["status"], { bg: string; border: strin
 
 const DAYS_FR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntriesChange, onAddProduct }: TimelineGridProps) {
+export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntriesChange, onAddProduct, onEntryClick, onCellClick }: TimelineGridProps) {
     const currentDate = new Date(selectedDate);
 
     function getColumns(): { key: string; label: string; sublabel?: string }[] {
@@ -133,7 +135,16 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                                     <div
                                         key={col.key}
                                         className={`flex-1 min-w-[50px] border-r border-gray-200 min-h-[48px] relative cursor-pointer hover:bg-gray-50 transition-colors ${isCurrentDay ? "bg-blue-50/20" : ""}`}
-                                        onClick={() => cellEntries.length === 0 && onAddProduct()}
+                                        onClick={() => {
+                                            if (cellEntries.length === 0) {
+                                                if (onCellClick && viewMode === "day") {
+                                                    const hour = parseInt(col.key.substring(1));
+                                                    onCellClick(machine, selectedDate, hour);
+                                                } else {
+                                                    onAddProduct();
+                                                }
+                                            }
+                                        }}
                                     >
                                         {cellEntries.map((entry) => {
                                             const config = STATUS_CONFIG[entry.status];
@@ -141,8 +152,9 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                                             return (
                                                 <div
                                                     key={entry.id}
-                                                    className={`${config.bg} ${config.border} border rounded m-0.5 group/entry relative overflow-hidden`}
+                                                    className={`${config.bg} ${config.border} border rounded m-0.5 group/entry relative overflow-hidden cursor-pointer hover:shadow-md hover:scale-[1.02] transition-all duration-150`}
                                                     title={`${entry.productName} (x${entry.quantity})${timeStr} — ${config.label}`}
+                                                    onClick={(e) => { e.stopPropagation(); onEntryClick(entry); }}
                                                 >
                                                     <div className="flex items-center gap-1 px-1.5 py-1">
                                                         <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${config.dot}`} />
@@ -150,7 +162,16 @@ export function TimelineGrid({ machines, selectedDate, viewMode, entries, onEntr
                                                             {entry.productName}
                                                         </span>
                                                     </div>
-                                                    <div className="hidden group-hover/entry:flex items-center justify-end absolute top-0 right-0 bg-white/90 rounded-bl px-1 py-0.5">
+                                                    <div className="hidden group-hover/entry:flex items-center gap-0.5 absolute top-0 right-0 bg-white/90 rounded-bl px-1 py-0.5">
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); onEntryClick(entry); }}
+                                                            className="w-4 h-4 flex items-center justify-center rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-500 transition-colors"
+                                                            title="Voir détails"
+                                                        >
+                                                            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                            </svg>
+                                                        </button>
                                                         <button
                                                             onClick={(e) => { e.stopPropagation(); handleDelete(entry.id); }}
                                                             className="w-4 h-4 flex items-center justify-center rounded bg-red-100 hover:bg-red-200 text-red-500 transition-colors"
