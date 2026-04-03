@@ -1,7 +1,7 @@
 package com.pfe.production.shared.config;
 
-import com.pfe.production.domain.machine.Machine;
-import com.pfe.production.domain.machine.MachineRepository;
+import com.pfe.production.domain.machine.model.Machine;
+import com.pfe.production.domain.machine.repository.MachineRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -128,3 +128,4 @@ public class DataInitializer implements CommandLineRunner {
         return s;
     }
 }
+

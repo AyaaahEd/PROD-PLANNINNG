@@ -1,11 +1,11 @@
 package com.pfe.production.shared.config;
 
-import com.pfe.production.domain.form.Form;
-import com.pfe.production.domain.form.FormRepository;
-import com.pfe.production.domain.formversion.FormVersion;
-import com.pfe.production.domain.formversion.FormVersionRepository;
-import com.pfe.production.domain.orderitem.OrderItem;
-import com.pfe.production.domain.orderitem.OrderItemRepository;
+import com.pfe.production.domain.form.model.Form;
+import com.pfe.production.domain.form.repository.FormRepository;
+import com.pfe.production.domain.formversion.model.FormVersion;
+import com.pfe.production.domain.formversion.repository.FormVersionRepository;
+import com.pfe.production.domain.orderitem.model.OrderItem;
+import com.pfe.production.domain.orderitem.repository.OrderItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -189,3 +189,4 @@ public class TestDataGenerator {
         return count;
     }
 }
+

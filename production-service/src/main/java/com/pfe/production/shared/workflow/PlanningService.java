@@ -1,9 +1,9 @@
 package com.pfe.production.shared.workflow;
 
-import com.pfe.production.domain.formversion.FormVersion;
-import com.pfe.production.domain.formversion.FormVersionRepository;
-import com.pfe.production.domain.machine.Machine;
-import com.pfe.production.domain.machine.MachineRepository;
+import com.pfe.production.domain.formversion.model.FormVersion;
+import com.pfe.production.domain.formversion.repository.FormVersionRepository;
+import com.pfe.production.domain.machine.model.Machine;
+import com.pfe.production.domain.machine.repository.MachineRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -184,3 +184,4 @@ public class PlanningService {
         }
     }
 }
+

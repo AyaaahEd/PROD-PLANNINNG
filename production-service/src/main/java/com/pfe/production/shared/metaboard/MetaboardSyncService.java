@@ -1,11 +1,11 @@
 package com.pfe.production.shared.metaboard;
 
-import com.pfe.production.domain.form.CreateFormRequest;
-import com.pfe.production.domain.form.Form;
-import com.pfe.production.domain.form.FormService;
-import com.pfe.production.domain.orderitem.CreateOrderItemRequest;
-import com.pfe.production.domain.orderitem.OrderItem;
-import com.pfe.production.domain.orderitem.OrderItemService;
+import com.pfe.production.domain.form.dto.CreateFormRequest;
+import com.pfe.production.domain.form.model.Form;
+import com.pfe.production.domain.form.service.FormService;
+import com.pfe.production.domain.orderitem.dto.CreateOrderItemRequest;
+import com.pfe.production.domain.orderitem.model.OrderItem;
+import com.pfe.production.domain.orderitem.service.OrderItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -165,16 +165,16 @@ public class MetaboardSyncService {
             return item.getId();
         }
 
-        List<com.pfe.production.domain.orderitem.OrderItem.ConfigurationProperty> itemConfig = new ArrayList<>();
+        List<com.pfe.production.domain.orderitem.model.OrderItem.ConfigurationProperty> itemConfig = new ArrayList<>();
         if (form.quality() != null && !form.quality().isEmpty()) {
-            var prop = new com.pfe.production.domain.orderitem.OrderItem.ConfigurationProperty();
+            var prop = new com.pfe.production.domain.orderitem.model.OrderItem.ConfigurationProperty();
             prop.setType("Quality");
             prop.setCode(form.quality());
             prop.setLabel(form.quality());
             itemConfig.add(prop);
         }
 
-        com.pfe.production.domain.orderitem.OrderItem.FileMeta thumbnail = new com.pfe.production.domain.orderitem.OrderItem.FileMeta();
+        com.pfe.production.domain.orderitem.model.OrderItem.FileMeta thumbnail = new com.pfe.production.domain.orderitem.model.OrderItem.FileMeta();
         thumbnail.setUrl(thumbnailUrl != null ? thumbnailUrl : "");
         thumbnail.setPath("");
 
@@ -222,9 +222,9 @@ public class MetaboardSyncService {
                 createStep("PRINTING", 1),
                 createStep("CUTTING", 2));
 
-        List<com.pfe.production.domain.form.Form.ConfigurationProperty> formConfig = new ArrayList<>();
+        List<com.pfe.production.domain.form.model.Form.ConfigurationProperty> formConfig = new ArrayList<>();
         if (parsed.quality() != null && !parsed.quality().isEmpty()) {
-            var prop = new com.pfe.production.domain.form.Form.ConfigurationProperty();
+            var prop = new com.pfe.production.domain.form.model.Form.ConfigurationProperty();
             prop.setType("Quality");
             prop.setCode(parsed.quality());
             prop.setLabel(parsed.quality());
@@ -401,3 +401,4 @@ public class MetaboardSyncService {
         }
     }
 }
+

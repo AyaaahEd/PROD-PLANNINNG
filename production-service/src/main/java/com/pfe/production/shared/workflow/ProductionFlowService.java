@@ -1,12 +1,12 @@
 package com.pfe.production.shared.workflow;
 
-import com.pfe.production.domain.job.Job;
-import com.pfe.production.domain.job.JobRepository;
-import com.pfe.production.domain.orderitem.OrderItem;
-import com.pfe.production.domain.orderitem.OrderItemRepository;
-import com.pfe.production.domain.palette.JobPalette;
-import com.pfe.production.domain.palette.JobPaletteRepository;
-import com.pfe.production.domain.audit.AuditLogService;
+import com.pfe.production.domain.job.model.Job;
+import com.pfe.production.domain.job.repository.JobRepository;
+import com.pfe.production.domain.orderitem.model.OrderItem;
+import com.pfe.production.domain.orderitem.repository.OrderItemRepository;
+import com.pfe.production.domain.palette.model.JobPalette;
+import com.pfe.production.domain.palette.repository.JobPaletteRepository;
+import com.pfe.production.domain.audit.service.AuditLogService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -190,3 +190,4 @@ public class ProductionFlowService {
         }
     }
 }
+

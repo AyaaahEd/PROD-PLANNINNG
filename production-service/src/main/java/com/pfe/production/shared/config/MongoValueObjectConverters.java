@@ -1,5 +1,5 @@
 package com.pfe.production.shared.config;
-import com.pfe.production.domain.form.FormNumber;
+import com.pfe.production.domain.form.model.FormNumber;
 
 import com.pfe.production.shared.valueobject.*;
 import org.springframework.context.annotation.Bean;
@@ -113,3 +113,4 @@ public class MongoValueObjectConverters {
         }
     }
 }
+

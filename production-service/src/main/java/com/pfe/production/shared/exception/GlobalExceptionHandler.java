@@ -1,8 +1,8 @@
 package com.pfe.production.shared.exception;
 
-import com.pfe.production.domain.error.ErrorEntry;
-import com.pfe.production.domain.error.ErrorResponse;
-import com.pfe.production.domain.error.ErrorService;
+import com.pfe.production.domain.error.model.ErrorEntry;
+import com.pfe.production.domain.error.dto.ErrorResponse;
+import com.pfe.production.domain.error.service.ErrorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -51,3 +51,4 @@ public class GlobalExceptionHandler {
         return sw.toString();
     }
 }
+

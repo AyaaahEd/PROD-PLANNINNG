@@ -1,7 +1,7 @@
 package com.pfe.production.shared.workflow;
 
-import com.pfe.production.domain.formversion.FormVersion;
-import com.pfe.production.domain.job.Job;
+import com.pfe.production.domain.formversion.model.FormVersion;
+import com.pfe.production.domain.job.model.Job;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -78,3 +78,4 @@ public class StepBuilder {
                 .collect(Collectors.toList());
     }
 }
+

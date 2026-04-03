@@ -1,7 +1,7 @@
 package com.pfe.production.shared.config;
 
-import com.pfe.production.domain.form.Form;
-import com.pfe.production.domain.orderitem.OrderItem;
+import com.pfe.production.domain.form.model.Form;
+import com.pfe.production.domain.orderitem.model.OrderItem;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -70,3 +70,4 @@ public class AdminController {
                 "count", created));
     }
 }
+

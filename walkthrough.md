@@ -95,3 +95,27 @@ Exemples dans le code de `Machine.java` :
 C'est une spécificité architecturale cruciale de votre projet :
 1. **Le CRUD Classique (Le cas de `Machine`)** : Pour gérer les machines (créer, modifier), l'application utilise une architecture synchrone standard : `MachineController` reçoit la requête HTTP -> `MachineService` effectue les validations -> `MachineRepository` enregistre dans la base de données MongoDB. Il n'y a **pas de commandes CQRS Axon** ici, car la gestion des machines est un processus d'administration simple.
 2. **L'Event-Driven / Axon (Le cas de `Job` ou `Form`)** : Contrairement aux machines, lorsqu'un Ordre de Travail (`Job`) est créé, le service (`JobService`) va sauvegarder l'objet dans MongoDB, **Puis** il va utiliser le `EventGateway` d'Axon Framework pour diffuser un événement (`JobCreatedEvent`) dans toute l'entreprise. Ainsi, l'application est **hybride** : elle utilise MongoDB pour le stockage d'état, et **Axon comme Event Bus** pour la communication asynchrone (architecture réactive).
+
+#### C. `PromiseDateCalculator.java` : Le calcul intelligent des délais
+**Le Problème :** Comment promettre une date de livraison fiable à un client quand le temps de production dépend de la complexité du produit (qualité, bordure) et des contraintes de l'usine (week-ends, jours fériés) ?
+
+**La Solution :** Ce service implémente un algorithme de simulation temporelle. Il ne se contente pas d'ajouter des jours calendaires, il "marche" dans le futur jour après jour :
+1. Il identifie le nombre de **jours ouvrés** nécessaires selon la qualité du tapis (ex: 7 jours pour du "Patio").
+2. Il vérifie pour chaque jour s'il s'agit d'un jour de travail réel (en consultant l'emploi du temps de la machine).
+3. Il saute les jours fériés et les maintenances pour aboutir à une date de disponibilité réelle et honnête.
+
+---
+
+## 3. Intégrations Externes (`src/main/java/com/pfe/production/shared`)
+
+### `IntexApiClient.java` : Le Pont vers l'ERP de l'Usine
+
+**Le Rôle :** Votre application doit interagir avec le système de gestion de l'usine (**INTEX**) qui est la source de vérité pour les stocks de rouleaux et les commandes client.
+
+**Fonctionnalités Clés :**
+- **Vérification de Stock** : Interroger INTEX pour savoir si la matière première nécessaire est disponible avant de planifier.
+- **Synchronisation des Commandes** : Récupérer les détails techniques des commandes directement depuis la source.
+- **Confirmation de Production** : Informer l'ERP quand un travail est terminé pour décrémenter l'inventaire.
+
+> [!NOTE]
+> Ce client technique utilise le **WebClient reactive** de Spring, ce qui permet des communications asynchrones et non-bloquantes avec les serveurs externes.
