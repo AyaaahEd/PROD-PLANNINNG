@@ -3,7 +3,7 @@ package com.pfe.production.domain.rollin.validator;
 import com.pfe.production.domain.rollin.model.RollIn;
 
 import com.pfe.production.domain.rollin.model.RollIn.RollInStatus;
-import com.pfe.production.shared.exception.BusinessException;
+import com.pfe.production.shared.exception.model.BusinessException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -86,5 +86,6 @@ public class RollInValidator {
         }
     }
 }
+
 
 

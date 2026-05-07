@@ -1,23 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Machine } from "../../lib/api-machines";
-import { PlanningEntry, savePlanningEntry, checkPlanningConflict, ConflictResult } from "../../lib/api-production";
+import { 
+    PlanningEntry, savePlanningEntry, checkPlanningConflict, ConflictResult,
+    fetchForms, createFormVersion, Form
+} from "../../lib/api-production";
 
 interface AddProductModalProps {
     isOpen: boolean;
     onClose: () => void;
     machines: Machine[];
     selectedDate: string;
+    initialMachineId?: string;
+    initialStartTime?: string;
+    initialFormId?: string;
     onEntryAdded: (entry: PlanningEntry) => void;
 }
 
-export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEntryAdded }: AddProductModalProps) {
+export function AddProductModal({ isOpen, onClose, machines, selectedDate, initialMachineId, initialStartTime, initialFormId, onEntryAdded }: AddProductModalProps) {
     const [productName, setProductName] = useState("");
     const [quantity, setQuantity] = useState(1);
-    const [machineId, setMachineId] = useState("");
+    const [machineId, setMachineId] = useState(initialMachineId || "");
     const [plannedDate, setPlannedDate] = useState(selectedDate);
-    const [startTime, setStartTime] = useState("");
+    const [startTime, setStartTime] = useState(initialStartTime || "");
     const [endTime, setEndTime] = useState("");
     const [notes, setNotes] = useState("");
     const [status, setStatus] = useState<PlanningEntry["status"]>("planned");
@@ -25,6 +31,41 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
     const [error, setError] = useState("");
     const [conflict, setConflict] = useState<ConflictResult | null>(null);
     const [confirming, setConfirming] = useState(false);
+
+    // New states for backend sync
+    const [forms, setForms] = useState<Form[]>([]);
+    const [selectedFormId, setSelectedFormId] = useState("");
+    const [loadingForms, setLoadingForms] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            setLoadingForms(true);
+            fetchForms()
+                .then(data => {
+                    // Filter forms to only show those that are not completed
+                    const activeForms = data.filter(f => f.state !== "DONE");
+                    setForms(activeForms);
+                })
+                .catch(err => console.error("Failed to load forms", err))
+                .finally(() => setLoadingForms(false));
+            
+            // Set initial values from props
+            if (initialMachineId) setMachineId(initialMachineId);
+            if (initialStartTime) setStartTime(initialStartTime);
+            if (selectedDate) setPlannedDate(selectedDate);
+            if (initialFormId) setSelectedFormId(initialFormId);
+        }
+    }, [isOpen, initialMachineId, initialStartTime, selectedDate]);
+
+    // Update product name when a form is selected
+    const handleFormChange = (id: string) => {
+        setSelectedFormId(id);
+        const form = forms.find(f => f.id === id);
+        if (form) {
+            setProductName(form.formNumber || form.id);
+            if (form.repetition) setQuantity(form.repetition);
+        }
+    };
 
     if (!isOpen) return null;
 
@@ -57,20 +98,62 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
         setSaving(true);
         try {
             const selectedMachine = machines.find((m) => m.id === machineId);
-            const entry = savePlanningEntry({
-                productName: productName.trim(),
-                quantity,
-                machineId,
-                machineName: selectedMachine?.name || "Inconnue",
-                plannedDate,
-                startTime: startTime || undefined,
-                endTime: endTime || undefined,
-                status,
-                notes: notes.trim() || undefined,
-            });
+            
+            let entry: PlanningEntry;
+
+            if (selectedFormId) {
+                // ── BACKEND PERSISTENCE ──
+                // Map status to Backend state
+                const targetState = status === "completed" ? "DONE" : status === "in_progress" ? "IN_PROGRESS" : "PLANNED";
+                
+                const res = await createFormVersion({
+                    formId: selectedFormId,
+                    state: targetState,
+                    planning: {
+                        machineId,
+                        machineName: selectedMachine?.name || "Inconnue",
+                        machineLocation: selectedMachine?.location,
+                        startDate: `${plannedDate}T${startTime || "00:00"}:00`,
+                        plannedQuantity: quantity,
+                        status: targetState
+                    }
+                });
+
+                // Map result to a PlanningEntry to notify the parent
+                // Note: The UI might prefer to reload all entries from backend anyway
+                entry = {
+                    id: res.id,
+                    formVersionId: res.id,
+                    isBackend: true,
+                    productName: res.formNumber || productName,
+                    quantity: res.planning?.plannedQuantity || quantity,
+                    machineId,
+                    machineName: selectedMachine?.name || "Inconnue",
+                    plannedDate,
+                    startTime: startTime || undefined,
+                    endTime: res.planning?.endDate ? new Date(res.planning.endDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : undefined,
+                    status: status,
+                    createdAt: res.createdAt || new Date().toISOString()
+                };
+            } else {
+                // ── LOCAL FALLBACK ──
+                entry = savePlanningEntry({
+                    productName: productName.trim(),
+                    quantity,
+                    machineId,
+                    machineName: selectedMachine?.name || "Inconnue",
+                    plannedDate,
+                    startTime: startTime || undefined,
+                    endTime: endTime || undefined,
+                    status,
+                    notes: notes.trim() || undefined,
+                });
+            }
+
             onEntryAdded(entry);
             // Reset form
             setProductName("");
+            setSelectedFormId("");
             setQuantity(1);
             setMachineId("");
             setStartTime("");
@@ -80,8 +163,9 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
             setConflict(null);
             setConfirming(false);
             onClose();
-        } catch {
-            setError("Erreur lors de l'enregistrement");
+        } catch (err) {
+            console.error(err);
+            setError("Erreur lors de l'enregistrement dans la base de données");
         } finally {
             setSaving(false);
         }
@@ -151,6 +235,25 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                         </div>
                     )}
 
+                    {/* Form Selection */}
+                    <div>
+                        <label className="block text-sm font-medium text-green-700 mb-1">
+                            Lier à un Formulaire {loadingForms && <span className="text-xs font-normal text-gray-400 font-mono">(chargement...)</span>}
+                        </label>
+                        <select
+                            value={selectedFormId}
+                            onChange={(e) => handleFormChange(e.target.value)}
+                            className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all bg-white"
+                        >
+                            <option value="">-- Aucun (Réservation simple) --</option>
+                            {forms.map(f => (
+                                <option key={f.id} value={f.id}>
+                                    {f.formNumber} {f.quality ? `(${f.quality})` : ""}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
                     {/* Product Name */}
                     <div>
                         <label className="block text-sm font-medium text-green-700 mb-1">Nom du produit *</label>
@@ -160,6 +263,7 @@ export function AddProductModal({ isOpen, onClose, machines, selectedDate, onEnt
                             onChange={(e) => setProductName(e.target.value)}
                             placeholder="Ex: Affiche A3, Banner XL..."
                             className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                            readOnly={!!selectedFormId}
                         />
                     </div>
 

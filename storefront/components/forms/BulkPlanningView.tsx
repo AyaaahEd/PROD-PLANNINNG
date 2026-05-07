@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Form, BulkCreateFormVersionRequest, bulkPlanFormVersions, getPlanningEntries, PlanningEntry } from "../../lib/api-production";
+import { 
+    Form, BulkCreateFormVersionRequest, bulkPlanFormVersions, getPlanningEntries, 
+    PlanningEntry, getFormVersions, mapFormVersionToPlanningEntry 
+} from "../../lib/api-production";
 import { Machine, fetchMachines } from "../../lib/api-machines";
 import { TimelineGrid } from "../planning/timeline-grid";
 import { FilterBar } from "../planning/filter-bar";
@@ -24,7 +27,14 @@ export function BulkPlanningView({ selectedForms, onCancel, onSuccess }: BulkPla
     const [machines, setMachines] = useState<Machine[]>([]);
     const [entries, setEntries] = useState<PlanningEntry[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0] || "");
+    
+    // Get today's date in YYYY-MM-DD format (Local Time)
+    const getTodayLocal = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+    };
+
+    const [selectedDate, setSelectedDate] = useState<string>(getTodayLocal());
     const [viewMode, setViewMode] = useState<ViewMode>("day");
     const [isSaving, setIsSaving] = useState(false);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -42,9 +52,22 @@ export function BulkPlanningView({ selectedForms, onCancel, onSuccess }: BulkPla
     useEffect(() => {
         async function load() {
             try {
-                const data = await fetchMachines();
-                setMachines(data);
-                setEntries(getPlanningEntries());
+                const [machinesData, versions] = await Promise.all([
+                    fetchMachines(),
+                    getFormVersions()
+                ]);
+                
+                // Filter machines to only include 'colaris'
+                const colarisMachines = machinesData.filter(m => m.name.toLowerCase().includes('colaris'));
+                setMachines(colarisMachines.length > 0 ? colarisMachines : machinesData);
+                
+                // Map backend versions to entries
+                const backendEntries = versions
+                    .map(v => mapFormVersionToPlanningEntry(v))
+                    .filter((e): e is PlanningEntry => e !== null);
+                
+                const localEntries = getPlanningEntries();
+                setEntries([...localEntries, ...backendEntries]);
             } catch (err) {
                 console.error("Failed to load bulkhead data", err);
             } finally {
@@ -109,10 +132,12 @@ export function BulkPlanningView({ selectedForms, onCancel, onSuccess }: BulkPla
                 machineId: machine.id,
                 machineName: machine.name,
                 machineLocation: machine.location,
-                targetState: "WAITING_FOR_MANUFACTURING"
+                targetState: "PLANNED"
             };
 
             const result = await bulkPlanFormVersions(request);
+            
+
             
             if (result.totalFailed > 0) {
                 const errors = result.errors.map(e => `${e.formNumber}: ${e.reason}`).join('\n');

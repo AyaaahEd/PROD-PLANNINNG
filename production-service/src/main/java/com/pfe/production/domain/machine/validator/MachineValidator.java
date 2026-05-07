@@ -2,7 +2,7 @@ package com.pfe.production.domain.machine.validator;
 
 import com.pfe.production.domain.machine.model.Machine;
 
-import com.pfe.production.shared.exception.BusinessException;
+import com.pfe.production.shared.exception.model.BusinessException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -115,4 +115,5 @@ public class MachineValidator {
         }
     }
 }
+
 

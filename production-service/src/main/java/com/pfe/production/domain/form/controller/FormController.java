@@ -7,7 +7,7 @@ import com.pfe.production.domain.form.service.FormService;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pfe.production.shared.printcloud.PrintCloudExportRequest;
+import com.pfe.production.shared.printcloud.dto.PrintCloudExportRequest;
 
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -39,13 +39,13 @@ public class FormController {
     @PostMapping
     public ResponseEntity<FormResponse> createForm(@Valid @RequestBody CreateFormRequest request) {
         Form createdForm = formService.createForm(request);
-        return ResponseEntity.ok(FormResponse.fromEntity(createdForm));
+        return ResponseEntity.ok(formService.mapToResponse(createdForm));
     }
 
     @GetMapping
     public ResponseEntity<List<FormResponse>> getAllForms() {
         List<FormResponse> forms = formService.getAllForms().stream()
-                .map(FormResponse::fromEntity)
+                .map(formService::mapToResponse)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(forms);
     }
@@ -53,7 +53,7 @@ public class FormController {
     @GetMapping("/{id}")
     public ResponseEntity<FormResponse> getFormById(@PathVariable String id) {
         return formService.getFormById(id)
-                .map(FormResponse::fromEntity)
+                .map(formService::mapToResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -61,7 +61,7 @@ public class FormController {
     @GetMapping("/number/{formNumber}")
     public ResponseEntity<FormResponse> getFormByNumber(@PathVariable String formNumber) {
         return formService.getFormByNumber(formNumber)
-                .map(FormResponse::fromEntity)
+                .map(formService::mapToResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -70,7 +70,7 @@ public class FormController {
     public ResponseEntity<FormResponse> updateForm(@PathVariable String id, @RequestBody Form form) {
         try {
             // Note: Ideally Update should also use a DTO (UpdateFormRequest)
-            return ResponseEntity.ok(FormResponse.fromEntity(formService.updateForm(id, form)));
+            return ResponseEntity.ok(formService.mapToResponse(formService.updateForm(id, form)));
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
@@ -137,4 +137,5 @@ public class FormController {
         }
     }
 }
+
 

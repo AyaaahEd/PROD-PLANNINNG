@@ -10,7 +10,6 @@ public record CreateFormVersionRequest(
         @NotNull(message = "Form ID is required") String formId,
 
         @Valid FormVersion.Planning planning,
-
+        FormVersion.FormVersionState state,
         List<String> rollsOutIds) {
 }
-

@@ -3,7 +3,7 @@ package com.pfe.production.domain.form.validator;
 import com.pfe.production.domain.form.model.Form;
 
 import com.pfe.production.domain.job.model.Job;
-import com.pfe.production.shared.exception.BusinessException;
+import com.pfe.production.shared.exception.model.BusinessException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -88,5 +88,6 @@ public class FormValidator {
         }
     }
 }
+
 
 

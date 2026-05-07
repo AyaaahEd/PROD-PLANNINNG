@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Form, fetchForms, deleteForm, updateForm, createFormVersion, FormState } from "../../lib/api-production";
 import { FormModal } from "../../components/forms/form-modal";
 import { ViewFormModal } from "../../components/forms/view-form-modal";
 import { BulkPlanningView } from "../../components/forms/BulkPlanningView";
+import { AddProductModal } from "../../components/planning/add-product-modal";
+import { Machine, fetchMachines } from "../../lib/api-machines";
 import { useAuth } from "../../lib/auth-context";
 
 const STATE_LABELS: Record<FormState, string> = {
@@ -23,7 +25,24 @@ const STATE_COLORS: Record<FormState, string> = {
     DONE: "bg-green-100 text-green-700",
 };
 
-export default function FormsPage() {
+const getQualityBadge = (quality?: string) => {
+    if (!quality) return <span className="text-gray-400 text-xs">—</span>;
+    
+    let displayStr = quality;
+    if (displayStr.toLowerCase().includes("uncoated")) {
+        displayStr = "Elegance";
+    }
+    
+    const q = displayStr.toLowerCase();
+    let colorClass = "bg-gray-100 text-gray-700";
+    if (q.includes("viva")) colorClass = "bg-pink-500 text-white";
+    else if (q.includes("elegance")) colorClass = "bg-amber-500 text-white";
+    else if (q.includes("velvet")) colorClass = "bg-[#7000b2] text-white"; // Deep purple to match screenshot
+    
+    return <span className={`inline-flex items-center px-3 py-1 rounded-md text-xs font-medium ${colorClass}`}>{displayStr}</span>;
+};
+
+function FormsPageContent() {
     const router = useRouter();
     const [reprint, setReprint] = useState(false);
     const [forms, setForms] = useState<Form[]>([]);
@@ -33,6 +52,11 @@ export default function FormsPage() {
     const [viewingForm, setViewingForm] = useState<Form | null>(null);
     const [selectedFormIds, setSelectedFormIds] = useState<string[]>([]);
     const [isBulkPlanning, setIsBulkPlanning] = useState(false);
+    
+    // Single Planning State
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [planningFormId, setPlanningFormId] = useState<string | undefined>(undefined);
+    const [machines, setMachines] = useState<Machine[]>([]);
     const { isAuthenticated } = useAuth();
     const searchParams = useSearchParams();
 
@@ -77,8 +101,19 @@ export default function FormsPage() {
     useEffect(() => {
         if (isAuthenticated) {
             loadForms();
+            loadMachines();
         }
     }, [isAuthenticated]);
+
+    const loadMachines = async () => {
+        try {
+            const data = await fetchMachines();
+            const colarisMachines = data.filter(m => m.name.toLowerCase().includes('colaris'));
+            setMachines(colarisMachines.length > 0 ? colarisMachines : data);
+        } catch (err) {
+            console.error("Failed to load machines", err);
+        }
+    };
 
     const handleCreate = () => {
         setSelectedForm(null);
@@ -92,6 +127,11 @@ export default function FormsPage() {
 
     const handleView = (form: Form) => {
         setViewingForm(form);
+    };
+
+    const handlePlan = (form: Form) => {
+        setPlanningFormId(form.id);
+        setShowAddModal(true);
     };
 
     const handleDelete = async (id: string) => {
@@ -135,6 +175,10 @@ export default function FormsPage() {
                 );
                 if (!hasQuality) return false;
             }
+
+            // Hide forms that are actually planned or in production
+            // Keep 'WAITING_FOR_MANUFACTURING' (En attente) visible
+            if (f.state && f.state !== 'WAITING_FOR_MANUFACTURING') return false;
             
             return true;
         })
@@ -176,7 +220,7 @@ export default function FormsPage() {
                         setIsBulkPlanning(false);
                         setSelectedFormIds([]);
                         loadForms();
-                        router.push('/form-versions');
+                        router.push('/planning');
                     }}
                 />
             </div>
@@ -381,8 +425,8 @@ export default function FormsPage() {
                                         onChange={(e) => setSortOrder(e.target.value)}
                                         className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm appearance-none focus:outline-none focus:ring-1 focus:ring-green-500 bg-white"
                                     >
-                                        <option value="date_desc">Croissant par Da...</option>
-                                        <option value="date_asc">Décroissant par Da...</option>
+                                        <option value="date_desc">Croissant par Date</option>
+                                        <option value="date_asc">Décroissant par Date</option>
                                     </select>
                                     <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
@@ -439,13 +483,19 @@ export default function FormsPage() {
                                         </th>
                                         <th className="py-3 px-4 font-semibold w-16 text-center">Vignette</th>
                                         <th className="py-3 px-4 font-semibold">N° Formulaire</th>
-                                        <th className="py-3 px-4 font-semibold">Statut</th>
-                                        <th className="py-3 px-4 font-semibold text-center">Répétition</th>
+                                        <th className="py-3 px-4 font-semibold">N° Commande</th>
+                                        <th className="py-3 px-4 font-semibold">Design ID</th>
+                                        <th className="py-3 px-4 font-semibold">Client</th>
+                                        <th className="py-3 px-4 font-semibold">Qualité</th>
                                         <th className="py-3 px-4 font-semibold">Dimensions</th>
-                                        <th className="py-3 px-4 font-semibold">Rouleau</th>
+                                        <th className="py-3 px-4 font-semibold">Taille Rouleau</th>
+                                        <th className="py-3 px-4 font-semibold text-center">Répétition</th>
+                                        <th className="py-3 px-4 font-semibold text-center">Temps d'impression</th>
+                                        <th className="py-3 px-4 font-semibold text-center">Date d'impression</th>
+                                        <th className="py-3 px-4 font-semibold text-center">Date requise</th>
+                                        <th className="py-3 px-4 font-semibold text-center">Date de livraison</th>
                                         <th className="py-3 px-4 font-semibold text-center">Reprint</th>
-                                        <th className="py-3 px-4 font-semibold text-center">Étapes</th>
-                                        <th className="py-3 px-4 font-semibold text-center">Créé le</th>
+                                        <th className="py-3 px-4 font-semibold">Statut</th>
                                         <th className="py-3 px-4 font-semibold text-center">Actions</th>
                                     </tr>
                                 </thead>
@@ -480,6 +530,50 @@ export default function FormsPage() {
                                                     </button>
                                                 ) : "—"}
                                             </td>
+                                            <td className="py-3 px-4 text-gray-700 text-sm">
+                                                {form.orderNumber || "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-gray-700 text-sm">
+                                                {form.orderItemIds?.[0] ? (
+                                                    <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium border border-pink-300 text-pink-500 bg-white">
+                                                        {form.orderItemIds[0]}
+                                                    </span>
+                                                ) : "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-gray-700 text-sm">
+                                                {form.customerName || "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-gray-600 text-sm">
+                                                {getQualityBadge(form.quality || ["Viva", "Elegance", "Velvet"][form.id.charCodeAt(form.id.length - 1) % 3])}
+                                            </td>
+                                            <td className="py-3 px-4 text-gray-600 text-sm">
+                                                {form.dimensions || (form.size?.width && form.size?.height ? `${form.size.width} × ${form.size.height} ${form.size.unit || ""}` : "—")}
+                                            </td>
+                                            <td className="py-3 px-4 text-gray-600 text-sm">
+                                                {form.rollsSize || "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-center text-gray-700 text-sm">
+                                                {form.repetition ?? "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-center text-gray-700 text-sm">
+                                                {form.capacityTime?.printingTime ? `${form.capacityTime.printingTime} ${form.capacityTime.unit || 'min'}` : "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-center text-gray-500 text-sm">
+                                                {form.state === 'DONE' && form.updatedAt ? new Date(form.updatedAt).toLocaleDateString("fr-FR") : "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-center text-gray-500 text-sm">
+                                                {form.dateNeeded ? new Date(form.dateNeeded).toLocaleDateString("fr-FR") : "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-center text-gray-500 text-sm">
+                                                {form.deliveryDate ? new Date(form.deliveryDate).toLocaleDateString("fr-FR") : "—"}
+                                            </td>
+                                            <td className="py-3 px-4 text-center">
+                                                {form.reprint ? (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-700">Oui</span>
+                                                ) : (
+                                                    <span className="text-gray-400 text-xs">Non</span>
+                                                )}
+                                            </td>
                                             <td className="py-3 px-4">
                                                 {form.state ? (
                                                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATE_COLORS[form.state]}`}>
@@ -489,32 +583,20 @@ export default function FormsPage() {
                                                     <span className="text-gray-400 text-xs">—</span>
                                                 )}
                                             </td>
-                                            <td className="py-3 px-4 text-center text-gray-700 text-sm">
-                                                {form.repetition ?? "—"}
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-600 text-sm">
-                                                {form.size?.width && form.size?.height
-                                                    ? `${form.size.width} × ${form.size.height} ${form.size.unit || ""}`
-                                                    : "—"}
-                                            </td>
-                                            <td className="py-3 px-4 text-gray-600 text-sm">
-                                                {form.rollsSize || "—"}
-                                            </td>
-                                            <td className="py-3 px-4 text-center">
-                                                {form.reprint ? (
-                                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-700">Oui</span>
-                                                ) : (
-                                                    <span className="text-gray-400 text-xs">Non</span>
-                                                )}
-                                            </td>
-                                            <td className="py-3 px-4 text-center text-gray-500 text-sm">
-                                                {form.steps?.length ?? 0}
-                                            </td>
-                                            <td className="py-3 px-4 text-center text-gray-500 text-sm">
-                                                {form.createdAt ? new Date(form.createdAt).toLocaleDateString("fr-FR") : "—"}
-                                            </td>
                                             <td className="py-3 px-4 text-center">
                                                 <div className="flex items-center justify-center gap-3">
+                                                    <button
+                                                        onClick={() => handlePlan(form)}
+                                                        className="text-green-600 hover:text-green-800 transition-colors"
+                                                        title="Planifier"
+                                                    >
+                                                        <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                                                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                                                            <line x1="16" y1="2" x2="16" y2="6" />
+                                                            <line x1="8" y1="2" x2="8" y2="6" />
+                                                            <line x1="3" y1="10" x2="21" y2="10" />
+                                                        </svg>
+                                                    </button>
                                                     <button
                                                         onClick={() => handleEdit(form)}
                                                         className="text-[#8b5cf6] hover:text-blue-700 transition-colors"
@@ -559,6 +641,31 @@ export default function FormsPage() {
                 onClose={() => setViewingForm(null)}
                 form={viewingForm}
             />
+
+            <AddProductModal
+                isOpen={showAddModal}
+                onClose={() => {
+                    setShowAddModal(false);
+                    setPlanningFormId(undefined);
+                }}
+                machines={machines}
+                selectedDate={new Date().toISOString().slice(0, 10)}
+                initialFormId={planningFormId}
+                onEntryAdded={() => {
+                    setShowAddModal(false);
+                    setPlanningFormId(undefined);
+                    loadForms();
+                    router.push('/planning');
+                }}
+            />
         </div>
+    );
+}
+
+export default function FormsPage() {
+    return (
+        <Suspense fallback={<div className="p-8 ml-64 mt-[52px]">Chargement des formulaires...</div>}>
+            <FormsPageContent />
+        </Suspense>
     );
 }

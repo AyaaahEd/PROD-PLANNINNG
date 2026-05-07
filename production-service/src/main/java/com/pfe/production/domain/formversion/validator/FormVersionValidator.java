@@ -3,7 +3,7 @@ package com.pfe.production.domain.formversion.validator;
 import com.pfe.production.domain.formversion.model.FormVersion;
 
 import com.pfe.production.domain.formversion.model.FormVersion.FormVersionState;
-import com.pfe.production.shared.exception.BusinessException;
+import com.pfe.production.shared.exception.model.BusinessException;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -79,5 +79,6 @@ public class FormVersionValidator {
         }
     }
 }
+
 
 

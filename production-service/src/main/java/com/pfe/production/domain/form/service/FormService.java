@@ -4,11 +4,14 @@ import com.pfe.production.domain.form.dto.CreateFormRequest;
 import com.pfe.production.domain.form.model.Form;
 import com.pfe.production.domain.form.repository.FormRepository;
 import com.pfe.production.domain.form.validator.FormValidator;
+import com.pfe.production.domain.form.dto.FormResponse;
+import com.pfe.production.domain.orderitem.repository.OrderItemRepository;
+import com.pfe.production.domain.orderitem.model.OrderItem;
 
-import com.pfe.production.shared.printcloud.PrintCloudApiClient;
-import com.pfe.production.shared.printcloud.PrintCloudExportRequest;
-import com.pfe.production.shared.printcloud.PrintCloudFormPayload;
-import com.pfe.production.shared.sequence.SequenceGeneratorService;
+import com.pfe.production.shared.printcloud.service.PrintCloudApiClient;
+import com.pfe.production.shared.printcloud.dto.PrintCloudExportRequest;
+import com.pfe.production.shared.printcloud.dto.PrintCloudFormPayload;
+import com.pfe.production.shared.sequence.service.SequenceGeneratorService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,13 +30,15 @@ public class FormService {
     private final SequenceGeneratorService sequenceGeneratorService;
     private final FormValidator formValidator;
     private final PrintCloudApiClient printCloudApiClient;
+    private final OrderItemRepository orderItemRepository;
 
     public FormService(FormRepository formRepository, SequenceGeneratorService sequenceGeneratorService,
-            FormValidator formValidator, PrintCloudApiClient printCloudApiClient) {
+            FormValidator formValidator, PrintCloudApiClient printCloudApiClient, OrderItemRepository orderItemRepository) {
         this.formRepository = formRepository;
         this.sequenceGeneratorService = sequenceGeneratorService;
         this.formValidator = formValidator;
         this.printCloudApiClient = printCloudApiClient;
+        this.orderItemRepository = orderItemRepository;
     }
 
     @Transactional
@@ -209,5 +214,17 @@ public class FormService {
                 .map(Form.ConfigurationProperty::getCode)
                 .orElse(null);
     }
+
+    public FormResponse mapToResponse(Form form) {
+        OrderItem orderItem = null;
+        if (form.getOrderItemIds() != null && !form.getOrderItemIds().isEmpty()) {
+            orderItem = orderItemRepository.findById(form.getOrderItemIds().get(0)).orElse(null);
+        }
+        return FormResponse.fromEntity(form, orderItem);
+    }
 }
+
+
+
+
 

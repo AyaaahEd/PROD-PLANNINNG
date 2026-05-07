@@ -20,8 +20,14 @@ public record FormResponse(
         Boolean deleted,
         String createdBy,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
-    public static FormResponse fromEntity(Form form) {
+        LocalDateTime updatedAt,
+        String orderNumber,
+        String customerName,
+        LocalDateTime dateNeeded,
+        LocalDateTime deliveryDate,
+        String quality,
+        String dimensions) {
+    public static FormResponse fromEntity(Form form, com.pfe.production.domain.orderitem.model.OrderItem orderItem) {
         return new FormResponse(
                 form.getId(),
                 form.getFormNumber(),
@@ -37,7 +43,13 @@ public record FormResponse(
                 form.getDeleted(),
                 form.getCreatedBy(),
                 form.getCreatedAt(),
-                form.getUpdatedAt());
+                form.getUpdatedAt(),
+                orderItem != null ? orderItem.getOrderNumber() : null,
+                orderItem != null && orderItem.getCustomer() != null ? orderItem.getCustomer().getCustomerName() : null,
+                orderItem != null ? orderItem.getPromiseAvailableDate() : null,
+                orderItem != null ? orderItem.getPromiseAvailableDate() : null,
+                form.getQuality(),
+                form.getSize() != null ? form.getSize().getWidth() + "x" + form.getSize().getHeight() : null);
     }
 }
 

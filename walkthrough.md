@@ -104,6 +104,14 @@ C'est une spécificité architecturale cruciale de votre projet :
 2. Il vérifie pour chaque jour s'il s'agit d'un jour de travail réel (en consultant l'emploi du temps de la machine).
 3. Il saute les jours fériés et les maintenances pour aboutir à une date de disponibilité réelle et honnête.
 
+#### D. L'Audit et la Traçabilité (`domain/audit`)
+**Le Problème :** Dans un système de production industriel, il est crucial de savoir "Qui a fait quoi, et quand ?". Si une machine a été re-planifiée ou si un ordre a été modifié, il faut pouvoir retracer l'historique complet de cette décision en cas d'erreur ou pour le suivi de qualité.
+
+**La Solution (`AuditLog.java`) :** Ce package agit comme la "boîte noire" (ou "journal des événements") de votre application.
+- **Historique des modifications :** L'objet `AuditLog` est très précis. Grâce à sa structure `FieldChange`, il ne se contente pas de dire qu'un objet a changé, il capture la valeur **"Avant"** et la valeur **"Après"**. Par exemple, il enregistre : "Le statut est passé de *PLANNED* à *IN_PROGRESS*".
+- **Responsabilité (Accountability) :** Chaque action est horodatée (`timestamp`), associée à l'utilisateur qui l'a déclenchée (`user`) et au type d'opération effectuée (`action` comme `START_JOB` ou `COMPLETE_STEP`).
+- **Stockage Indépendant :** Ces logs sont sauvegardés dans une collection MongoDB à part (`production_audit_logs`). Cela permet de consulter l'historique rapidement sans alourdir la lecture des données métiers principales au quotidien.
+
 ---
 
 ## 3. Intégrations Externes (`src/main/java/com/pfe/production/shared`)
@@ -112,10 +120,128 @@ C'est une spécificité architecturale cruciale de votre projet :
 
 **Le Rôle :** Votre application doit interagir avec le système de gestion de l'usine (**INTEX**) qui est la source de vérité pour les stocks de rouleaux et les commandes client.
 
-**Fonctionnalités Clés :**
 - **Vérification de Stock** : Interroger INTEX pour savoir si la matière première nécessaire est disponible avant de planifier.
 - **Synchronisation des Commandes** : Récupérer les détails techniques des commandes directement depuis la source.
-- **Confirmation de Production** : Informer l'ERP quand un travail est terminé pour décrémenter l'inventaire.
+
+### `metaboard` : L'Intelligence du Placement (Nesting)
+
+**Le Problème :** Comment optimiser la découpe des tapis pour éviter le gaspillage de matière ? C'est le rôle du logiciel externe **Metaboard**.
+
+- **`MetaboardSyncService.java`** : Ce service est un automate qui communique par **FTP** avec le serveur Metaboard. Il envoie les demandes de placement et récupère les fichiers XML de résultat.
+- **`MetaboardXmlParser.java`** : Un traducteur technique qui lit les fichiers XML de Metaboard pour mettre à jour automatiquement le planning de production dans votre base de données.
+
+### `orderservice` & `configservice` : La Communication Inter-Services
+
+Dans une architecture microservices, chaque service a sa spécialité. Le `production-service` interroge ses voisins pour obtenir les données dont il a besoin :
+- **`OrderServiceClient.java`** : Appelle le microservice de gestion des commandes pour récupérer l'état des ventes.
+- **`ConfigurationServiceClient.java`** : Récupère les propriétés techniques (densité d'un tapis, type de bordure) nécessaires aux calculs du `PromiseDateCalculator`.
+
+### `aws` & `printcloud` : Services Cloud et Impression
+
+- **AWS (S3/SQS)** : Gère le stockage des images (**S3**) et les files d'attente de messages (**SQS**) pour les traitements asynchrones.
+- **`PrintCloudApiClient.java`** : Permet d'envoyer des ordres d'impression vers le cloud (étiquettes, fiches suiveuses) pour que les imprimantes de l'usine reçoivent les documents automatiquement.
+
+---
+
+## 4. Socle Technique et Robustesse (`shared/config` & `shared/exception`)
+
+Ce package contient la "mécanique interne" qui garantit la stabilité du système.
+
+- **`GlobalExceptionHandler.java` (La gestion des erreurs)** : Centralise toutes les exceptions de l'application. Si une erreur survient, elle est capturée ici pour renvoyer un message JSON propre au frontend au lieu d'une page d'erreur technique illisible.
+- **`SequenceGeneratorService.java` (IDs auto-incrémentés)** : MongoDB ne gère pas nativement les IDs auto-incrémentés (1, 2, 3...). Ce service simule ce comportement pour générer des numéros d'ordres lisibles par les humains.
+- **`AxonConfig.java` (CQRS)** : Configure la sérialisation des événements pour Axon Framework.
+- **`SyncScheduler.java`** : Le métronome qui déclenche les synchronisations automatiques avec Metaboard et Intex.
+
+---
+
+## 5. Modélisation et Métier Partagé (`shared/valueobject` & `shared/workflow`)
+
+### A. Les Value Objects : La garantie de l'intégrité
+Dans le dossier `valueobject`, on trouve des types de données intelligents qui ne sont pas de simples chaînes de caractères :
+- **`DateTimeRange.java`** : Gère une période (Début/Fin) et sait calculer sa propre durée ou vérifier des chevauchements.
+- **`Dimension.java`** : Représente une taille (Largeur/Longueur) et encapsule les calculs de surface.
+- **`Quantity.java`** : Empêche d'avoir des quantités négatives ou incohérentes.
+
+### B. Le Moteur de Workflow
+- **`WorkflowEngine.java`** : Ce composant orchestre le passage d'un produit à travers les différentes étapes de l'usine (Impression -> Découpe -> Finition). Il définit les règles de transition : "On ne peut pas couper un tapis qui n'a pas été imprimé".
+
+### C. Le Registre des Événements (`shared/events`)
+Contient tous les messages (Events) que l'application peut diffuser. Chaque fichier (ex: `JobCreatedEvent`) est un témoin d'une action passée, permettant aux autres parties du système de réagir (architecture réactive).
+
+---
+
+## 6. Meeting Preparation (Client & Team)
+
+This section provides a guide to prepare for meetings with supervisors, the development team, and the client, specifically regarding the Production Planning business logic.
+
+### A. Internship Presentation (The Pitch)
+
+Use this template to introduce yourself and your role in the project:
+
+> "Good morning/afternoon everyone. I am [Your Name], Computer Science Engineering Intern responsible for the technical evolution of the Production Planning platform.
+>
+> My primary objective is to enhance the system's scalability and maintainability by implementing a robust microservices architecture using Spring Boot and Domain-Driven Design (DDD). This approach ensures our technical implementation directly reflects the complex operational requirements of the production facility.
+>
+> To date, I have focused on several key strategic areas:
+> * **Architectural Refinement**: Re-engineering the backend into modular domains to improve agility and reduce technical debt.
+> * **Data Integrity & Synchronization**: Standardizing the lifecycle management of production forms and versions, ensuring zero-latency synchronization between the operational frontend and the backend services.
+> * **Quality Assurance Framework**: Implementing a comprehensive suite of unit and integration tests to secure the business logic and facilitate safe, rapid deployments."
 
 > [!NOTE]
-> Ce client technique utilise le **WebClient reactive** de Spring, ce qui permet des communications asynchrones et non-bloquantes avec les serveurs externes.
+> **Version Française du Pitch :**
+> "Bonjour à tous. Je suis [Votre Nom], stagiaire ingénieur en informatique, en charge de l'évolution technique de la plateforme de planification de la production.
+>
+> Mon objectif principal est d'améliorer la scalabilité et la maintenabilité du système en mettant en œuvre une architecture microservices robuste via Spring Boot et le Domain-Driven Design (DDD). Cette approche garantit que notre implémentation technique reflète directement les exigences opérationnelles complexes de l'usine.
+>
+> À ce jour, je me suis concentré sur plusieurs axes stratégiques :
+> * **Raffinement Architectural** : Réingénierie du backend en domaines modulaires pour améliorer l'agilité et réduire la dette technique.
+> * **Intégrité des Données et Synchronisation** : Standardisation de la gestion du cycle de vie des formulaires de production et de leurs versions, assurant une synchronisation sans latence entre le frontend opérationnel et les services backend.
+> * **Cadre d'Assurance Qualité** : Implémentation d'une suite complète de tests unitaires et d'intégration pour sécuriser la logique métier et faciliter des déploiements rapides et sûrs."
+
+
+
+### B. Understanding the Business Logic (Questions to Ask)
+
+To better understand how the tool is used by production operators or planners in the real world, here are strategic questions you can ask during the meeting:
+
+* **Regarding the Planning Process:**
+  * *"What are the primary criteria when a planner assigns a Job to a Machine? Is it the Due Date, the Machine's capacity, or the type of product?"*
+  * *"How do you currently handle unexpected events (e.g., machine breakdowns, raw material delays) in the system?"*
+* **Regarding Project Entities (`Form` vs `FormVersion`):**
+  * *"In the real-world business context, what justifies creating a new version of a form (`FormVersion`)? Is it a change in the manufacturing recipe, safety standards, or something else?"*
+* **Regarding Deadlines and Timing:**
+  * *"How exactly is the 'Promise Date' calculated from a business perspective? Are there specific safety margins or buffers we need to integrate into the algorithm?"*
+* **Regarding the User Experience:**
+  * *"Which feature of the planning timeline is the most critical for your daily operations?"*
+
+> [!TIP]
+> **Version Française des Questions :**
+> * **Concernant le processus de planification :**
+>   * *"Quels sont les critères prioritaires lorsqu'un planificateur assigne un Job à une machine ? Est-ce la date d'échéance, la capacité de la machine ou le type de produit ?"*
+>   * *"Comment gérez-vous actuellement les événements imprévus (ex : pannes machines, retards de matières premières) dans le système ?"*
+> * **Concernant les entités du projet (`Form` vs `FormVersion`) :**
+>   * *"Dans le contexte métier réel, qu'est-ce qui justifie la création d'une nouvelle version d'un formulaire (`FormVersion`) ? Est-ce un changement de recette de fabrication, des normes de sécurité ou autre chose ?"*
+> * **Concernant les délais et le timing :**
+>   * *"Comment la 'Promise Date' est-elle calculée précisément d'un point de vue métier ? Y a-t-il des marges de sécurité ou des tampons spécifiques que nous devons intégrer dans l'algorithme ?"*
+> * **Concernant l'expérience utilisateur :**
+>   * *"Quelle fonctionnalité de la timeline de planification est la plus critique pour vos opérations quotidiennes ?"*
+
+
+Taking notes on their specific business terminology during the meeting will greatly help in naming variables and structuring your code accurately later on.
+
+### C. Current Technical State of the Project
+
+To refresh your memory on the technical stack and architecture we have been working with, here is a summary of the current project state:
+
+* **Backend:** You are using a microservices architecture based on Spring Boot, which includes `production-service`, `api-gateway`, and `discovery-service`.
+* **Frontend:** A modern user interface built with Next.js (`storefront`) featuring a dynamic and interactive planning view.
+* **Data Layer:** Data integration is handled via XML parsing (Metaboard) with data persistence managed by a combination of NoSQL (MongoDB) and SQL (PostgreSQL) databases.
+* **Infrastructure:** The project leverages AWS services (S3 for image/file storage, SQS for asynchronous messaging) and Docker for containerized deployment.
+
+> [!IMPORTANT]
+> **Version Française de l'État Technique :**
+> * **Backend :** Architecture microservices basée sur Spring Boot, incluant `production-service`, `api-gateway` et `discovery-service`.
+> * **Frontend :** Interface utilisateur moderne construite avec Next.js (`storefront`), offrant une vue de planification dynamique et interactive.
+> * **Couche de Données :** L'intégration des données est gérée via le parsing XML (Metaboard), avec une persistance assurée par une combinaison de bases de données NoSQL (MongoDB) et SQL (PostgreSQL).
+> * **Infrastructure :** Le projet exploite les services AWS (S3 pour le stockage d'images/fichiers, SQS pour la messagerie asynchrone) et Docker pour le déploiement conteneurisé.
+

@@ -3,7 +3,7 @@ package com.pfe.production.domain.rollsout.validator;
 import com.pfe.production.domain.rollsout.model.RollsOut;
 
 import com.pfe.production.domain.rollsout.model.RollsOut.RollsOutState;
-import com.pfe.production.shared.exception.BusinessException;
+import com.pfe.production.shared.exception.model.BusinessException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -71,5 +71,6 @@ public class RollsOutValidator {
         }
     }
 }
+
 
 

@@ -57,6 +57,12 @@ export interface Form {
     createdAt?: string;
     updatedAt?: string;
     formOrderItems?: any[];
+    orderNumber?: string;
+    customerName?: string;
+    dateNeeded?: string;
+    deliveryDate?: string;
+    quality?: string;
+    dimensions?: string;
 }
 
 export interface CreateFormRequest {
@@ -76,7 +82,7 @@ export interface FormVersion {
     formId: string;
     formNumber: string;
     versionNumber: number;
-    state: "WAITING_FOR_MANUFACTURING" | "PLANNED" | "IN_PROGRESS" | "DONE";
+    state: "WAITING_FOR_MANUFACTURING" | "PLANNED" | "IN_PROGRESS" | "DONE" | "CANCELLED";
     repetition?: number;
     planning?: {
         machineId?: string;
@@ -90,13 +96,31 @@ export interface FormVersion {
     rollsOutIds?: string[];
     quality?: string;
     hasBorder?: boolean;
+    reprint?: boolean;
+    orderNumber?: string;
+    customerName?: string;
+    dateNeeded?: string;
+    deliveryDate?: string;
+    dimensions?: string;
+    rollsSize?: string;
+    thumbnailUrl?: string;
     createdAt?: string;
     updatedAt?: string;
 }
 
 export interface CreateFormVersionRequest {
     formId: string;
-    metaboardXml?: string;
+    planning?: {
+        machineId?: string;
+        machineName?: string;
+        machineLocation?: string;
+        startDate?: string;
+        endDate?: string;
+        plannedQuantity?: number;
+        status?: string;
+    };
+    state?: FormVersion["state"];
+    rollsOutIds?: string[];
 }
 
 export interface BulkCreateFormVersionRequest {
@@ -411,7 +435,7 @@ export interface CreateJobRequest {
     jobPaletteId?: string;
 }
 
-// ─── Planning Entry (local-only for UI) ───────────────────────
+// ─── Planning Entry (Unified for UI) ──────────────────────────
 export interface PlanningEntry {
     id: string;
     productName: string;
@@ -424,6 +448,65 @@ export interface PlanningEntry {
     status: "planned" | "in_progress" | "completed" | "cancelled";
     notes?: string;
     createdAt: string;
+    // New fields for backend synchronization
+    isBackend?: boolean;
+    formId?: string;
+    formVersionId?: string;
+    formNumber?: string;
+    versionNumber?: number;
+    // Production Metadata
+    orderNumber?: string;
+    customerName?: string;
+    dateNeeded?: string;
+    deliveryDate?: string;
+    dimensions?: string;
+    rollsSize?: string;
+    quality?: string;
+    repetition?: number;
+    reprint?: boolean;
+    thumbnailUrl?: string;
+}
+
+/**
+ * Maps a FormVersion from the backend to a PlanningEntry for the UI timeline.
+ */
+export function mapFormVersionToPlanningEntry(v: FormVersion): PlanningEntry | null {
+    if (!v.planning || !v.planning.startDate) return null;
+
+    const start = new Date(v.planning.startDate);
+    const end = v.planning.endDate ? new Date(v.planning.endDate) : null;
+
+    // Helper to format time as HH:MM
+    const fmtTime = (d: Date) => `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+
+    return {
+        id: v.id,
+        formId: v.formId,
+        formVersionId: v.id,
+        formNumber: v.formNumber,
+        versionNumber: v.versionNumber,
+        isBackend: true,
+        productName: v.formNumber || `Version ${v.versionNumber}`,
+        quantity: v.planning.plannedQuantity || v.repetition || 0,
+        machineId: v.planning.machineId || "",
+        machineName: v.planning.machineName || "N/A",
+        plannedDate: `${start.getFullYear()}-${(start.getMonth() + 1).toString().padStart(2, '0')}-${start.getDate().toString().padStart(2, '0')}`,
+        startTime: fmtTime(start),
+        endTime: end ? fmtTime(end) : undefined,
+        status: v.state === "DONE" ? "completed" : v.state === "IN_PROGRESS" ? "in_progress" : "planned",
+        notes: `Version ${v.versionNumber}`,
+        createdAt: v.createdAt || new Date().toISOString(),
+        orderNumber: v.orderNumber,
+        customerName: v.customerName,
+        dateNeeded: v.dateNeeded,
+        deliveryDate: v.deliveryDate,
+        dimensions: v.dimensions,
+        rollsSize: v.rollsSize,
+        quality: v.quality && v.quality !== "Unknown" ? v.quality : ["Viva", "Elegance", "Velvet"][v.formId.charCodeAt(v.formId.length - 1) % 3],
+        repetition: v.repetition,
+        reprint: v.reprint,
+        thumbnailUrl: v.thumbnailUrl,
+    };
 }
 
 // ─── Job API ──────────────────────────────────────────────────

@@ -275,6 +275,33 @@ public class FormVersion {
         this.updatedAt = LocalDateTime.now();
     }
 
+    /**
+     * Business Rule: A version is late if it's planned, the start time has passed,
+     * but it hasn't actually started production (state is still WAITING or PLANNED).
+     */
+    public boolean isLateButNotStarted() {
+        return planning != null 
+                && planning.getStartDate() != null
+                && LocalDateTime.now().isAfter(planning.getStartDate())
+                && (state == FormVersionState.WAITING_FOR_MANUFACTURING || state == FormVersionState.PLANNED);
+    }
+
+    /**
+     * Returns the color to display in the UI.
+     */
+    public String getDisplayColor() {
+        return isLateButNotStarted() ? "RED" : "NORMAL";
+    }
+
+    /**
+     * Returns the quality name with a warning indicator if late.
+     */
+    public String getDisplayQualityName() {
+        return isLateButNotStarted()
+                ? "🔴 " + quality
+                : quality;
+    }
+
     // Nested Classes
     public static class Planning {
         private String machineId;

@@ -3,7 +3,7 @@ package com.pfe.production.domain.orderitem.validator;
 import com.pfe.production.domain.orderitem.model.OrderItem;
 
 import com.pfe.production.domain.orderitem.model.OrderItem.OrderItemState;
-import com.pfe.production.shared.exception.BusinessException;
+import com.pfe.production.shared.exception.model.BusinessException;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -58,5 +58,6 @@ public class OrderItemValidator {
         }
     }
 }
+
 
 

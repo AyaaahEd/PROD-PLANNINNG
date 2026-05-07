@@ -2,7 +2,7 @@ package com.pfe.production.domain.palette.service;
 
 import com.pfe.production.domain.palette.dto.CreatePaletteRequest;
 
-import com.pfe.production.shared.sequence.SequenceGeneratorService;
+import com.pfe.production.shared.sequence.service.SequenceGeneratorService;
 import com.pfe.production.domain.audit.service.AuditLogService;
 
 import com.pfe.production.domain.formversion.model.FormVersion;
@@ -232,5 +232,6 @@ public class JobPaletteService {
         auditLogService.log(id, "PALETTE", "DELETE", "Palette soft-deleted", "system");
     }
 }
+
 
 

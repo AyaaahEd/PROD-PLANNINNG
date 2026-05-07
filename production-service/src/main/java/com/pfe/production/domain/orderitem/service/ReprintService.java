@@ -4,7 +4,7 @@ import com.pfe.production.domain.orderitem.model.OrderItem;
 import com.pfe.production.domain.orderitem.repository.OrderItemRepository;
 
 import com.pfe.production.domain.audit.service.AuditLogService;
-import com.pfe.production.shared.orderservice.OrderServiceClient;
+import com.pfe.production.shared.orderservice.service.OrderServiceClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -185,5 +185,6 @@ public class ReprintService {
                 .orElseThrow(() -> new IllegalArgumentException("OrderItem not found: " + id));
     }
 }
+
 
 

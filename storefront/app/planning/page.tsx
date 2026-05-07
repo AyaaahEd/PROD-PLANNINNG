@@ -6,7 +6,9 @@ import { TimelineGrid } from "../../components/planning/timeline-grid";
 import { AddProductModal } from "../../components/planning/add-product-modal";
 import { EntryDetailModal } from "../../components/planning/entry-detail-modal";
 import { Machine, fetchMachines } from "../../lib/api-machines";
-import { PlanningEntry, getPlanningEntries } from "../../lib/api-production";
+import { 
+    PlanningEntry, getPlanningEntries, getFormVersions, mapFormVersionToPlanningEntry 
+} from "../../lib/api-production";
 
 type ViewMode = "day" | "week" | "month";
 
@@ -20,20 +22,42 @@ export default function PlanningPage() {
     const [machines, setMachines] = useState<Machine[]>([]);
     const [entries, setEntries] = useState<PlanningEntry[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0] || "");
+    
+    // Get today's date in YYYY-MM-DD format (Local Time)
+    const getTodayLocal = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+    };
+    
+    const [selectedDate, setSelectedDate] = useState<string>(getTodayLocal());
     const [viewMode, setViewMode] = useState<ViewMode>("day");
     const [showAddModal, setShowAddModal] = useState(false);
     const [selectedEntry, setSelectedEntry] = useState<PlanningEntry | null>(null);
+    const [initialMachineId, setInitialMachineId] = useState<string | undefined>(undefined);
+    const [initialStartTime, setInitialStartTime] = useState<string | undefined>(undefined);
 
-    const loadEntries = useCallback(() => {
-        setEntries(getPlanningEntries());
+    const loadEntries = useCallback(async () => {
+        const localEntries = getPlanningEntries();
+        try {
+            const versions = await getFormVersions();
+            const backendEntries = versions
+                .map(v => mapFormVersionToPlanningEntry(v))
+                .filter((e): e is PlanningEntry => e !== null);
+            
+            setEntries([...localEntries, ...backendEntries]);
+        } catch (error) {
+            console.error("Failed to load backend versions for planning:", error);
+            setEntries(localEntries);
+        }
     }, []);
 
     useEffect(() => {
         async function load() {
             try {
                 const data = await fetchMachines();
-                setMachines(data);
+                // Filter machines to only include 'colaris'
+                const colarisMachines = data.filter(m => m.name.toLowerCase().includes('colaris'));
+                setMachines(colarisMachines.length > 0 ? colarisMachines : data);
             } catch (err) {
                 console.error("Failed to load machines", err);
             } finally {
@@ -43,6 +67,13 @@ export default function PlanningPage() {
         load();
         loadEntries();
     }, [loadEntries]);
+
+    const handleCellClick = (machine: Machine, date: string, hour: number) => {
+        setSelectedDate(date);
+        setInitialMachineId(machine.id);
+        setInitialStartTime(`${hour.toString().padStart(2, '0')}:00`);
+        setShowAddModal(true);
+    };
 
     const totalEntries = entries.length;
     const currentDate = new Date(selectedDate);
@@ -154,8 +185,13 @@ export default function PlanningPage() {
                         viewMode={viewMode}
                         entries={entries}
                         onEntriesChange={loadEntries}
-                        onAddProduct={() => setShowAddModal(true)}
+                        onAddProduct={() => {
+                            setInitialMachineId(undefined);
+                            setInitialStartTime(undefined);
+                            setShowAddModal(true);
+                        }}
                         onEntryClick={(entry) => setSelectedEntry(entry)}
+                        onCellClick={handleCellClick}
                     />
                 )}
             </div>
@@ -175,6 +211,8 @@ export default function PlanningPage() {
                 onClose={() => setShowAddModal(false)}
                 machines={machines}
                 selectedDate={selectedDate}
+                initialMachineId={initialMachineId}
+                initialStartTime={initialStartTime}
                 onEntryAdded={() => { loadEntries(); }}
             />
 
@@ -182,6 +220,7 @@ export default function PlanningPage() {
             <EntryDetailModal
                 entry={selectedEntry}
                 onClose={() => setSelectedEntry(null)}
+                onDelete={loadEntries}
             />
         </div>
     );

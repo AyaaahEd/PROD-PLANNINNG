@@ -149,17 +149,15 @@ export function MachineList() {
                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                                                         </svg>
                                                     </button>
-                                                    <button
-                                                        className="text-green-600 hover:text-green-800 transition-colors"
-                                                        title="Exporter CSV"
-                                                    >
-                                                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                                            <line x1="12" y1="8" x2="12" y2="16" />
-                                                            <line x1="8" y1="12" x2="16" y2="12" />
-                                                            <text x="8" y="16.5" fontSize="6px" fontWeight="bold" stroke="none" fill="currentColor">CSV</text>
-                                                        </svg>
-                                                    </button>
+                                                     <button
+                                                         onClick={() => machine.id && handleDelete(machine.id)}
+                                                         className="text-red-500 hover:text-red-700 transition-colors"
+                                                         title="Supprimer"
+                                                     >
+                                                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                         </svg>
+                                                     </button>
                                                 </div>
                                             </td>
                                         </tr>

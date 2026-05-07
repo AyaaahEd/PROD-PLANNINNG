@@ -3,6 +3,7 @@ package com.pfe.production.domain.formversion.controller;
 import com.pfe.production.domain.formversion.dto.BulkCreateFormVersionRequest;
 import com.pfe.production.domain.formversion.dto.BulkFormVersionResult;
 import com.pfe.production.domain.formversion.dto.CreateFormVersionRequest;
+import com.pfe.production.domain.formversion.dto.FormVersionPlanRequest;
 import com.pfe.production.domain.formversion.dto.FormVersionResponse;
 import com.pfe.production.domain.formversion.model.FormVersion;
 import com.pfe.production.domain.formversion.service.FormVersionService;
@@ -28,7 +29,7 @@ public class FormVersionController {
     public ResponseEntity<FormVersionResponse> createVersion(@Valid @RequestBody CreateFormVersionRequest request) {
         try {
             FormVersion version = formVersionService.createVersion(request);
-            return ResponseEntity.ok(FormVersionResponse.fromEntity(version));
+            return ResponseEntity.ok(formVersionService.mapToResponse(version));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().build();
         }
@@ -37,7 +38,7 @@ public class FormVersionController {
     @GetMapping
     public ResponseEntity<List<FormVersionResponse>> getAllVersions() {
         List<FormVersionResponse> versions = formVersionService.getAllVersions().stream()
-                .map(FormVersionResponse::fromEntity)
+                .map(formVersionService::mapToResponse)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(versions);
     }
@@ -51,7 +52,7 @@ public class FormVersionController {
     @GetMapping("/form/{formId}")
     public ResponseEntity<List<FormVersionResponse>> getVersionsByFormId(@PathVariable String formId) {
         List<FormVersionResponse> versions = formVersionService.getVersionsByFormId(formId).stream()
-                .map(FormVersionResponse::fromEntity)
+                .map(formVersionService::mapToResponse)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(versions);
     }
@@ -59,7 +60,7 @@ public class FormVersionController {
     @GetMapping("/{id}")
     public ResponseEntity<FormVersionResponse> getVersionById(@PathVariable String id) {
         return formVersionService.getVersionById(id)
-                .map(FormVersionResponse::fromEntity)
+                .map(formVersionService::mapToResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -81,7 +82,18 @@ public class FormVersionController {
             String stateStr = payload.get("state");
             FormVersion.FormVersionState newState = FormVersion.FormVersionState.valueOf(stateStr);
             FormVersion updated = formVersionService.updateState(id, newState);
-            return ResponseEntity.ok(FormVersionResponse.fromEntity(updated));
+            return ResponseEntity.ok(formVersionService.mapToResponse(updated));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PostMapping("/{id}/plan")
+    public ResponseEntity<FormVersionResponse> planVersion(@PathVariable String id,
+            @Valid @RequestBody FormVersionPlanRequest request) {
+        try {
+            FormVersion updated = formVersionService.planVersion(id, request);
+            return ResponseEntity.ok(formVersionService.mapToResponse(updated));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().build();
         }

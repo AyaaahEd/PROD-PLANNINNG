@@ -176,6 +176,10 @@ public class OrderItem {
         this.configurationProperties = configurationProperties;
     }
 
+    public String getCustomerName() {
+        return customer != null ? customer.getCustomerName() : null;
+    }
+
     public Customer getCustomer() {
         return customer;
     }

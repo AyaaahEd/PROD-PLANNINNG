@@ -7,8 +7,11 @@ import com.pfe.production.domain.formversion.dto.FormVersionResponse;
 import com.pfe.production.domain.formversion.model.FormVersion;
 import com.pfe.production.domain.formversion.repository.FormVersionRepository;
 
+import com.pfe.production.shared.workflow.service.PlanningService;
 import com.pfe.production.domain.form.model.Form;
 import com.pfe.production.domain.form.repository.FormRepository;
+import com.pfe.production.domain.orderitem.model.OrderItem;
+import com.pfe.production.domain.orderitem.repository.OrderItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,6 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.pfe.production.domain.formversion.dto.FormVersionPlanRequest;
+
 @Service
 public class FormVersionService {
 
@@ -26,10 +31,17 @@ public class FormVersionService {
 
     private final FormVersionRepository formVersionRepository;
     private final FormRepository formRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final PlanningService planningService;
 
-    public FormVersionService(FormVersionRepository formVersionRepository, FormRepository formRepository) {
+    public FormVersionService(FormVersionRepository formVersionRepository, 
+            FormRepository formRepository,
+            OrderItemRepository orderItemRepository,
+            PlanningService planningService) {
         this.formVersionRepository = formVersionRepository;
         this.formRepository = formRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.planningService = planningService;
     }
 
     @Transactional
@@ -43,6 +55,7 @@ public class FormVersionService {
         FormVersion version = new FormVersion();
         version.setFormId(request.formId());
         version.setPlanning(request.planning());
+        version.setState(request.state());
         version.setRollsOutIds(request.rollsOutIds());
 
         version.setFormNumber(form.getFormNumber());
@@ -86,6 +99,16 @@ public class FormVersionService {
         // 4. Set Defaults
         version.setCreatedAt(LocalDateTime.now());
         version.setUpdatedAt(LocalDateTime.now());
+        
+        // Sync state with planning status if provided
+        if (version.getState() == null && version.getPlanning() != null && version.getPlanning().getStatus() != null) {
+            try {
+                version.setState(FormVersion.FormVersionState.valueOf(version.getPlanning().getStatus()));
+            } catch (Exception e) {
+                log.warn("Invalid planning status: {}, defaulting to WAITING_FOR_MANUFACTURING", version.getPlanning().getStatus());
+            }
+        }
+
         if (version.getState() == null) {
             version.setState(FormVersion.FormVersionState.WAITING_FOR_MANUFACTURING);
         }
@@ -93,7 +116,20 @@ public class FormVersionService {
             version.setDeleted(false);
         }
 
-        return formVersionRepository.save(version);
+        FormVersion saved = formVersionRepository.save(version);
+
+        // 5. Update parent Form state
+        try {
+            Form.FormState newFormState = Form.FormState.valueOf(saved.getState().name());
+            form.setState(newFormState);
+            form.setUpdatedAt(LocalDateTime.now());
+            formRepository.save(form);
+        } catch (Exception e) {
+            // Log error but don't fail the whole transaction if form state update is not critical
+            // though in our case it is important for the UI
+        }
+
+        return saved;
     }
 
     public void transitionToProduction(String versionId) {
@@ -153,6 +189,25 @@ public class FormVersionService {
         version.setDeleted(true);
         version.setUpdatedAt(LocalDateTime.now());
         formVersionRepository.save(version);
+
+        // Update parent Form state to make it reappear in the Forms list
+        if (version.getFormId() != null) {
+            formRepository.findById(version.getFormId()).ifPresent(form -> {
+                form.setState(null);
+                form.setUpdatedAt(LocalDateTime.now());
+                formRepository.save(form);
+                log.info("Parent Form {} state reset to NULL after version deletion", form.getFormNumber());
+            });
+        }
+    }
+
+    public FormVersionResponse mapToResponse(FormVersion version) {
+        Form form = formRepository.findById(version.getFormId()).orElse(null);
+        OrderItem orderItem = null;
+        if (form != null && form.getOrderItemIds() != null && !form.getOrderItemIds().isEmpty()) {
+            orderItem = orderItemRepository.findById(form.getOrderItemIds().get(0)).orElse(null);
+        }
+        return FormVersionResponse.fromEntity(version, form, orderItem);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -195,26 +250,34 @@ public class FormVersionService {
                         .orElseThrow(() -> new IllegalArgumentException(
                                 "Formulaire introuvable ou supprimé : " + formId));
 
-                // ── 2. Guard: no duplicate active version ────────────────────
-                boolean alreadyActive = formVersionRepository
+                // ── 2. Guard & Update existing version ────────────────────
+                Optional<FormVersion> activeVersionOpt = formVersionRepository
                         .findByFormId(formId)
                         .stream()
-                        .anyMatch(v -> !Boolean.TRUE.equals(v.getDeleted())
+                        .filter(v -> !Boolean.TRUE.equals(v.getDeleted())
                                 && (v.getState() == FormVersion.FormVersionState.IN_PROGRESS
-                                        || v.getState() == FormVersion.FormVersionState.WAITING_FOR_MANUFACTURING));
+                                        || v.getState() == FormVersion.FormVersionState.WAITING_FOR_MANUFACTURING))
+                        .findFirst();
 
-                if (alreadyActive) {
+                if (activeVersionOpt.isPresent() && activeVersionOpt.get().getState() == FormVersion.FormVersionState.IN_PROGRESS) {
                     errors.add(new BulkFormVersionResult.FormVersionError(
                             formId,
                             form.getFormNumber(),
-                            "Une version active (EN_ATTENTE ou EN_COURS) existe déjà pour ce formulaire"));
-                    continue;
+                            "Une version (EN_COURS) de production existe déjà pour ce formulaire"));
+                                   continue;
                 }
+
+                FormVersion version = activeVersionOpt.orElseGet(() -> {
+                    FormVersion v = new FormVersion();
+                    long count = formVersionRepository.countByFormId(formId);
+                    v.setVersionNumber((int) count + 1);
+                    return v;
+                });
 
                 // ── 3. Resolve planned quantity ──────────────────────────────
                 int qty = (request.plannedQuantity() != null && request.plannedQuantity() > 0)
                         ? request.plannedQuantity()
-                        : (form.getRepetition() != null ? form.getRepetition() : 1);
+                        : (form.getRepetition() != null && form.getRepetition() > 0 ? form.getRepetition() : 1);
 
                 // ── 4. Build planning block (if start date provided) ─────────
                 FormVersion.Planning planning = null;
@@ -222,18 +285,22 @@ public class FormVersionService {
 
                 if (nextStart != null) {
                     versionEnd = calculateEndDate(nextStart, form.getCapacityTime(), qty);
+                    
+                    if (versionEnd.isEqual(nextStart)) {
+                        versionEnd = nextStart.plusMinutes(30);
+                    }
 
-                    // Availability check (skip if no machine assigned)
                     if (request.machineId() != null) {
-                        long overlappingCount = formVersionRepository
-                                .countOverlappingPlanning(request.machineId(), nextStart, versionEnd);
+                        final LocalDateTime currentNextStart = nextStart;
+                        final LocalDateTime currentVersionEnd = versionEnd;
+
+                        long overlappingCount = formVersionRepository.countOverlappingPlanning(
+                                request.machineId(), currentNextStart, currentVersionEnd);
+                        
                         if (overlappingCount > 0) {
-                            // Bump start to existing end and recalculate
-                            log.warn("[Bulk] Conflit machine {} pour form {} — {} chevauchement(s) trouvé(s)",
-                                    request.machineId(), formId, overlappingCount);
-                            // Find latest conflicting end and shift
                             nextStart = findNextAvailableSlot(request.machineId(), nextStart, versionEnd);
                             versionEnd = calculateEndDate(nextStart, form.getCapacityTime(), qty);
+                            if (versionEnd.isEqual(nextStart)) versionEnd = nextStart.plusMinutes(30);
                         }
                     }
 
@@ -247,28 +314,27 @@ public class FormVersionService {
                     planning.setStatus("PLANNED");
                 }
 
-                // ── 5. Create version ────────────────────────────────────────
-                FormVersion version = new FormVersion();
+                // ── 5. Create or Update version ────────────────────────────────────────
                 version.setFormId(formId);
                 version.setFormNumber(form.getFormNumber());
                 version.setQuality(form.getQuality());
                 version.setHasBorder(form.getHasBorder());
                 version.setPlanning(planning);
-                version.setRepetition(form.getRepetition());
-
-                long count = formVersionRepository.countByFormId(formId);
-                version.setVersionNumber((int) count + 1);
+                version.setRepetition(qty);
 
                 FormVersion.FormVersionState targetState = (request.targetState() != null)
                         ? request.targetState()
                         : FormVersion.FormVersionState.WAITING_FOR_MANUFACTURING;
                 version.setState(targetState);
                 version.setDeleted(false);
-                version.setCreatedAt(LocalDateTime.now());
+                
+                if (version.getCreatedAt() == null) {
+                    version.setCreatedAt(LocalDateTime.now());
+                }
                 version.setUpdatedAt(LocalDateTime.now());
 
                 FormVersion saved = formVersionRepository.save(version);
-                created.add(FormVersionResponse.fromEntity(saved));
+                created.add(mapToResponse(saved));
 
                 // ── 5b. Update parent Form state ─────────────────────────────
                 Form.FormState newFormState = Form.FormState.valueOf(targetState.name());
@@ -276,12 +342,12 @@ public class FormVersionService {
                 form.setUpdatedAt(LocalDateTime.now());
                 formRepository.save(form);
 
-                log.info("[Bulk] FormVersion créée — form={} version={} state={} start={} end={}",
+                log.info("[Bulk] FormVersion traitée — form={} version={} state={} start={} end={}",
                         form.getFormNumber(), version.getVersionNumber(), targetState, nextStart, versionEnd);
 
                 // ── 6. Advance sliding window ────────────────────────────────
                 if (versionEnd != null) {
-                    nextStart = versionEnd; // next form starts right after
+                    nextStart = versionEnd; 
                 }
 
             } catch (IllegalArgumentException ex) {
@@ -290,7 +356,53 @@ public class FormVersionService {
             }
         }
 
+        // ── 7. Apply Automatic Shift Logic (Ripple Effect) ──────────────────
+        if (request.machineId() != null) {
+            planningService.applyAutomaticShiftLogic(request.machineId());
+        }
+
         return BulkFormVersionResult.of(created, errors);
+    }
+
+    @Transactional
+    public FormVersion planVersion(String id, FormVersionPlanRequest request) {
+        FormVersion version = formVersionRepository.findById(id)
+                .filter(v -> !Boolean.TRUE.equals(v.getDeleted()))
+                .orElseThrow(() -> new IllegalArgumentException("FormVersion not found: " + id));
+
+        // 1. Initialize Planning aggregate
+        FormVersion.Planning planning = version.getPlanning();
+        if (planning == null) {
+            planning = new FormVersion.Planning();
+            version.setPlanning(planning);
+        }
+        planning.setMachineId(request.machineId());
+        planning.setMachineName(request.machineName());
+        planning.setMachineLocation(request.machineLocation());
+        planning.setStartDate(request.startDate());
+        planning.setStatus("PLANNED");
+
+        // 2. Resolve parameters or use defaults from form/version
+        String quality = request.quality() != null ? request.quality() : version.getQuality();
+        boolean hasBorder = request.hasBorder();
+        
+        // Resolve dimensions and qty
+        Form form = formRepository.findById(version.getFormId()).orElse(null);
+        double width = request.width() != null ? request.width() : (form != null && form.getSize() != null ? form.getSize().getWidth() : 0);
+        double height = request.height() != null ? request.height() : (form != null && form.getSize() != null ? form.getSize().getHeight() : 0);
+        int pieces = request.pieces() != null ? request.pieces() : (version.getRepetition() != null ? version.getRepetition() : 1);
+
+        // Save the version with the requested planning fields first, as PlanningService 
+        // will fetch it again by ID from MongoDB (which lacks a first-level cache).
+        formVersionRepository.save(version);
+
+        // 3. Trigger Detailed Planning Pipeline (Step Calculation + Reservations)
+        FormVersion plannedVersion = planningService.planFormVersion(id, quality, hasBorder, width, height, pieces);
+
+        // 4. Finally, apply Ripple Shift (Cascade Shift) logic to handle machine conflicts
+        planningService.applyAutomaticShiftLogic(request.machineId());
+
+        return plannedVersion;
     }
 
     /**

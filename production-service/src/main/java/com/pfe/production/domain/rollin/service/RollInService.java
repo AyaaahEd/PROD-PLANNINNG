@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import com.pfe.production.shared.exception.BusinessException;
+import com.pfe.production.shared.exception.model.BusinessException;
 
 @Service
 public class RollInService {
@@ -113,5 +113,6 @@ public class RollInService {
                         "UNKNOWN"));
     }
 }
+
 
 
