@@ -15,6 +15,8 @@ import java.util.List;
 @Document(collection = "production_machines")
 public class Machine {
 
+    public static final List<String> PRINTING_MACHINES = List.of("M-PRINT-01", "M-PRINT-02"); // Add more as needed
+
     @Id
     private String id;
 

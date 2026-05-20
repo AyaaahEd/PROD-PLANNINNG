@@ -6,9 +6,16 @@ import com.pfe.production.domain.rollsout.model.RollsOut;
 import com.pfe.production.domain.rollsout.service.RollsOutService;
 
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.MalformedURLException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 
@@ -76,6 +83,31 @@ public class RollsOutController {
             // PDF regeneration would be handled by an external service
             return ResponseEntity.accepted().build();
         } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @GetMapping("/{id}/pdf")
+    public ResponseEntity<Resource> downloadPdf(@PathVariable String id) {
+        try {
+            RollsOut roll = rollsOutService.getRollsOutById(id);
+            if (roll.getPdfPath() == null) {
+                return ResponseEntity.notFound().build();
+            }
+
+            Path path = Paths.get("storage", "pdfs", "rolls-out", roll.getPdfPath());
+            Resource resource = new UrlResource(path.toUri());
+
+            if (!resource.exists() || !resource.isReadable()) {
+                return ResponseEntity.notFound().build();
+            }
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + roll.getPdfPath() + "\"")
+                    .body(resource);
+
+        } catch (IllegalArgumentException | MalformedURLException e) {
             return ResponseEntity.notFound().build();
         }
     }

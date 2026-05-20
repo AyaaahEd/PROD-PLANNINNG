@@ -314,10 +314,12 @@ export interface CreateRollsOutRequest {
 export interface RollsOutResponse {
     id: string;
     rollsOutNumber: string;
+    barcode?: string;
     formVersionId: string;
     formNumber: string;
     state: string;
     pdfPath?: string;
+    pdfUrl?: string;
     createdAt?: string;
     updatedAt?: string;
 }
@@ -329,6 +331,12 @@ export async function createRollsOut(request: CreateRollsOutRequest): Promise<Ro
         body: JSON.stringify(request),
     });
     if (!res.ok) throw new Error("Failed to create rolls out");
+    return res.json();
+}
+
+export async function getRollsOuts(): Promise<RollsOutResponse[]> {
+    const res = await apiFetch(`${API_URL}/rolls-out`);
+    if (!res.ok) throw new Error("Failed to fetch rolls out");
     return res.json();
 }
 

@@ -436,6 +436,11 @@ public class FormVersion {
         public void setStatus(String status) {
             this.status = status;
         }
+
+        public StepTracking reset() {
+            this.status = "WAITING_FOR_MANUFACTURING";
+            return this;
+        }
     }
 
     public enum FormVersionState {

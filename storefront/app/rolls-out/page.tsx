@@ -1,8 +1,28 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { getRollsOuts, RollsOutResponse } from "../../lib/api-production";
 
 export default function RollsOutPage() {
+    const [rolls, setRolls] = useState<RollsOutResponse[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        loadRolls();
+    }, []);
+
+    const loadRolls = async () => {
+        try {
+            const data = await getRollsOuts();
+            setRolls(data);
+        } catch (error) {
+            console.error("Failed to load rolls out", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
         <div className="ml-64 mt-[52px] min-h-[calc(100vh-52px)] bg-[#f8f9fb] flex flex-col p-8">
             {/* Header */}
@@ -111,7 +131,7 @@ export default function RollsOutPage() {
             {/* Results Component Box */}
             <div className="bg-white border border-gray-200 shadow-sm flex flex-col mt-4 mb-4 flex-1">
                 <div className="px-6 py-4 border-b border-gray-100 flex items-center bg-white shadow-sm w-full">
-                    <p className="text-[15px] text-green-700 font-semibold mb-0">0 résultat (s) trouvé (s)</p>
+                    <p className="text-[15px] text-green-700 font-semibold mb-0">{rolls.length} résultat(s) trouvé(s)</p>
                 </div>
 
                 <div className="flex-1 overflow-auto">
@@ -139,12 +159,45 @@ export default function RollsOutPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {/* Empty state for the table */}
-                            <tr>
-                                <td colSpan={10} className="px-6 py-8 text-center text-sm text-gray-400">
-                                    Aucune donnée pour le moment.
-                                </td>
-                            </tr>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan={10} className="px-6 py-8 text-center text-sm text-gray-400">
+                                        Chargement...
+                                    </td>
+                                </tr>
+                            ) : rolls.length === 0 ? (
+                                <tr>
+                                    <td colSpan={10} className="px-6 py-8 text-center text-sm text-gray-400">
+                                        Aucune donnée pour le moment.
+                                    </td>
+                                </tr>
+                            ) : (
+                                rolls.map((roll) => (
+                                    <tr key={roll.id} className="border-b border-gray-50 hover:bg-gray-50">
+                                        <td className="px-6 py-4 text-sm font-bold text-gray-900">{roll.barcode || roll.rollsOutNumber}</td>
+                                        <td className="px-6 py-4">
+                                            <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold">{roll.state}</span>
+                                        </td>
+                                        <td className="px-6 py-4 text-sm text-gray-600">{roll.formVersionId}</td>
+                                        <td className="px-6 py-4">
+                                            {roll.pdfUrl ? (
+                                                <a href={`http://localhost:8080${roll.pdfUrl}`} target="_blank" rel="noreferrer" className="text-sky-500 hover:underline font-bold text-xs flex items-center gap-1">
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                                                    PDF
+                                                </a>
+                                            ) : "—"}
+                                        </td>
+                                        <td className="px-6 py-4 text-sm text-gray-600">
+                                            {roll.createdAt ? new Date(roll.createdAt).toLocaleDateString('fr-FR') : "—"}
+                                        </td>
+                                        <td className="px-6 py-4 text-sm text-gray-600">—</td>
+                                        <td className="px-6 py-4 text-sm text-gray-600">—</td>
+                                        <td className="px-6 py-4 text-sm text-gray-600">—</td>
+                                        <td className="px-6 py-4 text-sm text-gray-600">—</td>
+                                        <td className="px-6 py-4 text-sm text-gray-600">—</td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>

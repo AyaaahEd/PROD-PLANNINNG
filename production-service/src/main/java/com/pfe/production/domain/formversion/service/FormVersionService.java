@@ -3,6 +3,7 @@ package com.pfe.production.domain.formversion.service;
 import com.pfe.production.domain.formversion.dto.BulkCreateFormVersionRequest;
 import com.pfe.production.domain.formversion.dto.BulkFormVersionResult;
 import com.pfe.production.domain.formversion.dto.CreateFormVersionRequest;
+import com.pfe.production.domain.formversion.dto.ChangeFormVersionStatusRequest;
 import com.pfe.production.domain.formversion.dto.FormVersionResponse;
 import com.pfe.production.domain.formversion.model.FormVersion;
 import com.pfe.production.domain.formversion.repository.FormVersionRepository;
@@ -12,6 +13,8 @@ import com.pfe.production.domain.form.model.Form;
 import com.pfe.production.domain.form.repository.FormRepository;
 import com.pfe.production.domain.orderitem.model.OrderItem;
 import com.pfe.production.domain.orderitem.repository.OrderItemRepository;
+import com.pfe.production.domain.job.service.JobService;
+import com.pfe.production.domain.job.dto.CreateJobRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -33,15 +36,18 @@ public class FormVersionService {
     private final FormRepository formRepository;
     private final OrderItemRepository orderItemRepository;
     private final PlanningService planningService;
+    private final JobService jobService;
 
     public FormVersionService(FormVersionRepository formVersionRepository, 
             FormRepository formRepository,
             OrderItemRepository orderItemRepository,
-            PlanningService planningService) {
+            PlanningService planningService,
+            JobService jobService) {
         this.formVersionRepository = formVersionRepository;
         this.formRepository = formRepository;
         this.orderItemRepository = orderItemRepository;
         this.planningService = planningService;
+        this.jobService = jobService;
     }
 
     @Transactional
@@ -118,10 +124,14 @@ public class FormVersionService {
 
         FormVersion saved = formVersionRepository.save(version);
 
-        // 5. Update parent Form state
+        // 5. Create Automated Job
+        createAutomatedJob(saved);
+
+        // 6. Update parent Form state
         try {
             Form.FormState newFormState = Form.FormState.valueOf(saved.getState().name());
             form.setState(newFormState);
+            form.setDeleted(true); // Auto-delete form when planned
             form.setUpdatedAt(LocalDateTime.now());
             formRepository.save(form);
         } catch (Exception e) {
@@ -182,6 +192,25 @@ public class FormVersionService {
     }
 
     @Transactional
+    public void changeStatus(ChangeFormVersionStatusRequest request) {
+        FormVersion.FormVersionState newState;
+        try {
+            newState = FormVersion.FormVersionState.valueOf(request.getStatus());
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Invalid status: " + request.getStatus());
+        }
+
+        for (String formVersionId : request.getFormVersionIds()) {
+            FormVersion formVersion = formVersionRepository.findById(formVersionId)
+                    .orElseThrow(() -> new IllegalArgumentException("FormVersion not found: " + formVersionId));
+
+            formVersion.setState(newState);
+            formVersion.setUpdatedAt(LocalDateTime.now());
+            formVersionRepository.save(formVersion);
+        }
+    }
+
+    @Transactional
     public void deleteVersion(String id) {
         FormVersion version = formVersionRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("FormVersion not found: " + id));
@@ -194,6 +223,7 @@ public class FormVersionService {
         if (version.getFormId() != null) {
             formRepository.findById(version.getFormId()).ifPresent(form -> {
                 form.setState(null);
+                form.setDeleted(false); // Restore form when version is deleted
                 form.setUpdatedAt(LocalDateTime.now());
                 formRepository.save(form);
                 log.info("Parent Form {} state reset to NULL after version deletion", form.getFormNumber());
@@ -339,8 +369,12 @@ public class FormVersionService {
                 // ── 5b. Update parent Form state ─────────────────────────────
                 Form.FormState newFormState = Form.FormState.valueOf(targetState.name());
                 form.setState(newFormState);
+                form.setDeleted(true); // Auto-delete form when planned
                 form.setUpdatedAt(LocalDateTime.now());
                 formRepository.save(form);
+
+                // ── 5c. Create Automated Job ─────────────────────────────
+                createAutomatedJob(saved);
 
                 log.info("[Bulk] FormVersion traitée — form={} version={} state={} start={} end={}",
                         form.getFormNumber(), version.getVersionNumber(), targetState, nextStart, versionEnd);
@@ -429,6 +463,54 @@ public class FormVersionService {
                 .orElse(wantedEnd);
 
         return latestEnd;
+    }
+
+    /**
+     * Automatically creates a production job for a given form version.
+     */
+    private void createAutomatedJob(FormVersion version) {
+        try {
+            Form form = formRepository.findById(version.getFormId()).orElse(null);
+            if (form == null) {
+                log.warn("Cannot create automated job: Form not found for version {}", version.getId());
+                return;
+            }
+
+            String orderItemId = null;
+            String orderItemNumber = null;
+
+            if (form.getOrderItemIds() != null && !form.getOrderItemIds().isEmpty()) {
+                orderItemId = form.getOrderItemIds().get(0);
+                OrderItem orderItem = orderItemRepository.findById(orderItemId).orElse(null);
+                if (orderItem != null) {
+                    orderItemNumber = orderItem.getItemId();
+                }
+            }
+
+            // Fallback if no order item linked to form yet
+            if (orderItemId == null) {
+                log.warn("FormVersion {} has no linked OrderItem in parent Form. Job will be created without order linkage.", version.getId());
+            }
+
+            int quantity = (version.getPlanning() != null && version.getPlanning().getPlannedQuantity() != null)
+                    ? version.getPlanning().getPlannedQuantity()
+                    : (version.getRepetition() != null ? version.getRepetition() : 1);
+
+            CreateJobRequest jobRequest = new CreateJobRequest(
+                    orderItemId,
+                    orderItemNumber,
+                    version.getId(),
+                    quantity,
+                    false, // reprint
+                    version.getGroupedId(),
+                    null // jobPaletteId
+            );
+
+            jobService.createJob(jobRequest);
+            log.info("Automated job created successfully for FormVersion {}", version.getId());
+        } catch (Exception e) {
+            log.error("Failed to create automated job for FormVersion {}: {}", version.getId(), e.getMessage());
+        }
     }
 }
 

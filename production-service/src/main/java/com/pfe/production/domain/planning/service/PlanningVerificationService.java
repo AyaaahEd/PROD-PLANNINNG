@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.pfe.production.domain.planning.repository.FormVersionRepository;
+import com.pfe.production.domain.planning.repository.PlanningFormVersionRepository;
 import com.pfe.production.domain.planning.dto.VerifyRequest;
 import com.pfe.production.domain.planning.dto.VerifyResponse;
 import com.pfe.production.domain.planning.dto.FormVersionInput;
@@ -18,11 +18,11 @@ import com.pfe.production.domain.planning.model.Step;
 @Service
 public class PlanningVerificationService {
 
-    private final FormVersionRepository repository;
+    private final PlanningFormVersionRepository repository;
     private final com.pfe.production.domain.formversion.repository.FormVersionRepository globalFormVersionRepository;
 
     public PlanningVerificationService(
-            FormVersionRepository repository,
+            PlanningFormVersionRepository repository,
             com.pfe.production.domain.formversion.repository.FormVersionRepository globalFormVersionRepository) {
         this.repository = repository;
         this.globalFormVersionRepository = globalFormVersionRepository;

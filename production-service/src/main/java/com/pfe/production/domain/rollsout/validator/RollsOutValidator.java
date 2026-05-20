@@ -40,10 +40,10 @@ public class RollsOutValidator {
      */
     public void validateStateTransition(RollsOutState currentState, RollsOutState newState) {
         boolean valid = switch (currentState) {
-            case PENDING -> newState == RollsOutState.PRINTING;
-            case PRINTING -> newState == RollsOutState.FINISHED || newState == RollsOutState.ERROR;
-            case ERROR -> newState == RollsOutState.PRINTING; // Allow retry
-            case FINISHED -> false; // Terminal state
+            case CREATED -> newState == RollsOutState.IN_PROGRESS;
+            case IN_PROGRESS -> newState == RollsOutState.DONE || newState == RollsOutState.ERROR;
+            case ERROR -> newState == RollsOutState.IN_PROGRESS; // Allow retry
+            case DONE -> false; // Terminal state
         };
 
         if (!valid) {
@@ -65,7 +65,7 @@ public class RollsOutValidator {
      * Validates that a rolls-out entry can be deleted (not FINISHED).
      */
     public void validateCanDelete(RollsOut rollsOut) {
-        if (rollsOut.getState() == RollsOutState.FINISHED) {
+        if (rollsOut.getState() == RollsOutState.DONE) {
             throw new BusinessException(
                     "Cannot delete a finished RollsOut: " + rollsOut.getRollsOutNumber());
         }

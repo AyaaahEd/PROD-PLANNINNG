@@ -120,6 +120,14 @@ public class JobService {
         }
 
         Job savedJob = jobRepository.save(job);
+        
+        // Sync FormVersion state to IN_PROGRESS
+        formVersionRepository.findById(job.getFormVersionId()).ifPresent(fv -> {
+            fv.setState(FormVersion.FormVersionState.IN_PROGRESS);
+            fv.setUpdatedAt(LocalDateTime.now());
+            formVersionRepository.save(fv);
+        });
+
         auditLogService.log(id, "JOB", "START_JOB", "Job started", "system");
         return savedJob;
     }
@@ -173,6 +181,13 @@ public class JobService {
         if (allCompleted) {
             job.setState(Job.JobState.DONE);
             auditLogService.log(id, "JOB", "COMPLETE_JOB", "Job fully completed", "system");
+            
+            // Sync FormVersion state to DONE
+            formVersionRepository.findById(job.getFormVersionId()).ifPresent(fv -> {
+                fv.setState(FormVersion.FormVersionState.DONE);
+                fv.setUpdatedAt(LocalDateTime.now());
+                formVersionRepository.save(fv);
+            });
         }
 
         job.setUpdatedAt(LocalDateTime.now());
